@@ -1,0 +1,103 @@
+﻿@model PnrSorgulaViewModel
+@{
+    ViewData["Title"] = "PNR ile Bilet Sorgula";
+}
+
+<div class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-1">PNR ile Bilet Sorgula</h1>
+                    <p class="text-body-secondary small mb-4">
+                        Üye girişi yapmadan PNR kodunuz ve yolcu soyadı ile biletinizi görüntüleyebilirsiniz.
+                    </p>
+
+                    <form asp-action="Sorgula" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="PnrKodu" class="form-label"></label>
+                                <input asp-for="PnrKodu" class="form-control text-uppercase" maxlength="8" placeholder="Örn: A7K9P2" />
+                                <span asp-validation-for="PnrKodu" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="YolcuSoyad" class="form-label"></label>
+                                <input asp-for="YolcuSoyad" class="form-control" placeholder="Yolcu soyadı" />
+                                <span asp-validation-for="YolcuSoyad" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-4">Bileti Sorgula</button>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.Sorgulandi)
+            {
+                if (Model.Bilet == null)
+                {
+                    <div class="alert alert-warning border-0 shadow-sm" role="alert">
+                        Girilen PNR kodu ve yolcu soyadı ile eşleşen bir bilet bulunamadı. Bilgilerinizi kontrol edip tekrar deneyin.
+                    </div>
+                }
+                else
+                {
+                    var b = Model.Bilet;
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h2 class="h6 mb-1">@b.KalkisYeri &rarr; @b.VarisYeri</h2>
+                                <div class="small text-secondary">@b.FirmaAdi</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="small text-secondary">PNR</div>
+                                <div class="sb-pnr">@b.PnrKodu</div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="fw-semibold">@b.YolcuAdSoyad</span>
+                                @if (b.Durum == BiletDurumu.Iptal)
+                                {
+                                    <span class="badge text-bg-secondary">İptal Edildi</span>
+                                }
+                                else if (b.SeferDurumu == SeferDurumu.Iptal)
+                                {
+                                    <span class="badge text-bg-danger">Sefer İptal</span>
+                                }
+                                else if (b.KalkisZamani < DateTime.Now)
+                                {
+                                    <span class="badge text-bg-light text-dark border">Tamamlandı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-success">Aktif Bilet</span>
+                                }
+                            </div>
+
+                            <dl class="row small mb-0">
+                                <dt class="col-5 fw-normal text-secondary">Tarih</dt>
+                                <dd class="col-7 text-end mb-1">@b.KalkisZamani.ToString("d MMMM yyyy dddd")</dd>
+
+                                <dt class="col-5 fw-normal text-secondary">Kalkış - Varış</dt>
+                                <dd class="col-7 text-end mb-1">@b.KalkisZamani.ToString("HH:mm") - @b.VarisZamani.ToString("HH:mm")</dd>
+
+                                <dt class="col-5 fw-normal text-secondary">Koltuk / Cinsiyet</dt>
+                                <dd class="col-7 text-end mb-1">Koltuk @b.KoltukNo · @b.Cinsiyet.Ad()</dd>
+
+                                <dt class="col-5 fw-normal text-secondary">Bilet Ücreti</dt>
+                                <dd class="col-7 text-end mb-0 fw-semibold">@b.Ucret.ToString("C2")</dd>
+                            </dl>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

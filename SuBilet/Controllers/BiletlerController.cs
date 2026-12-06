@@ -117,4 +117,63 @@ public class BiletlerController : Controller
                 SeferDurumu = b.Sefer.Durum
             });
     }
+
+    // GET /Biletler/Sorgula — üye olmadan PNR + soyadı ile bilet sorgulama ekranı
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult Sorgula()
+    {
+        return View(new PnrSorgulaViewModel());
+    }
+
+    // POST /Biletler/Sorgula — PNR ve yolcu soyadı eşleşirse bileti getirir
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sorgula(PnrSorgulaViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+        var arananPnr = model.PnrKodu.Trim().ToUpper(tr);
+        var arananSoyad = model.YolcuSoyad.Trim().ToUpper(tr);
+
+        model.PnrKodu = arananPnr;
+        model.Sorgulandi = true;
+
+        var adayBilet = await _context.Biletler
+            .AsNoTracking()
+            .Where(b => b.PnrKodu == arananPnr)
+            .Select(b => new BiletSatiri
+            {
+                Id = b.Id,
+                OdemeId = b.OdemeId,
+                PnrKodu = b.PnrKodu,
+                KoltukNo = b.KoltukNo,
+                YolcuAd = b.YolcuAd,
+                YolcuSoyad = b.YolcuSoyad,
+                Cinsiyet = b.Cinsiyet,
+                Ucret = b.Ucret,
+                Durum = b.Durum,
+                SatisTarihi = b.SatisTarihi,
+                FirmaAdi = b.Sefer!.Firma!.Ad,
+                KalkisYeri = b.Sefer.KalkisSehir!.Ad,
+                VarisYeri = b.Sefer.VarisSehir!.Ad,
+                KalkisZamani = b.Sefer.KalkisZamani ?? DateTime.MinValue,
+                VarisZamani = b.Sefer.TahminiVarisZamani ?? b.Sefer.KalkisZamani ?? DateTime.MinValue,
+                SeferDurumu = b.Sefer.Durum
+            })
+            .FirstOrDefaultAsync();
+
+        // Türkçe büyük/küçük harf (i/İ, ı/I) uyumu için soyadı C# tarafında tr-TR ile karşılaştırılır
+        if (adayBilet != null && adayBilet.YolcuSoyad.Trim().ToUpper(tr) == arananSoyad)
+        {
+            model.Bilet = adayBilet;
+        }
+
+        return View(model);
+    }
 }
