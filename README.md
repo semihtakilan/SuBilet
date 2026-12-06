@@ -90,11 +90,13 @@ API'yi denemek için Swagger UI: **http://localhost:5214/swagger** (yalnızca De
 | Uç nokta | Açıklama |
 |---|---|
 | `GET/POST/PUT/DELETE /api/seferler` | Seferler. `GET /api/seferler?kalkisSehirId=6&varisSehirId=34&tarih=2026-12-10` yalnızca satıştaki seferleri döner; cevapta koltuk düzeni ve boş koltuk sayısı da var |
+| `GET /api/seferler/{id}/koltuklar` | Koltuk düzeni, koltuk sayısı ve satılmış koltuklar (koltuk no + cinsiyet) |
 | `GET /api/sehirler` | 81 il, Türkçe alfabe sırasıyla |
 | `POST /api/hesap/kayit` | Yolcu kaydı; token döner (aynı e-posta: 409) |
 | `POST /api/hesap/giris` | Giriş; token döner (hatalı: 401, 5 hatada kilit: 423) |
 | `GET /api/hesap/ben` | Token'ın sahibi (token gerekir) |
 | `GET /api/biletler` | Giriş yapan kullanıcının biletleri, sefer özetiyle (token gerekir) |
+| `POST /api/biletler` | Bilet satın alma (simüle ödeme): sefer, kartın son 4 hanesi ve en fazla 5 yolcu; PNR kodlarını döner (token gerekir; koltuk doldu 409) |
 | `GET /api/biletler/sorgula?pnr=&soyad=` | Üye olmadan PNR + soyadla bilet sorgulama; T.C. maskeli döner (bulunamazsa 404) |
 | `POST /api/biletler/{id}/iptal` | Bilet iptali, kalkışa en az 1 saat kala (token gerekir; başkasının bileti 403, süre geçti 409) |
 

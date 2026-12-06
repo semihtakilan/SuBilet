@@ -55,17 +55,16 @@ namespace SuBilet.Controllers
 
         // POST /api/biletler — giriş yapan kullanıcı için bilet satın alma
         [HttpPost]
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [ProducesResponseType<BiletSatinAlYanitiDto>(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<BiletSatinAlYanitiDto>> SatinAl([FromBody] SatinAlmaIstegiDto istek)
         {
-            /* var kullaniciId = KullaniciId();
-             if (string.IsNullOrEmpty(kullaniciId))
-                 return Unauthorized();*/
-            var kullaniciId = KullaniciId() ?? await _context.Users.Select(u => u.Id).FirstAsync();
+            var kullaniciId = KullaniciId();
+            if (string.IsNullOrEmpty(kullaniciId))
+                return Unauthorized();
 
             if (istek.Yolcular == null || istek.Yolcular.Count == 0)
                 return BadRequest(new { message = "En az bir yolcu bilgisi gönderilmelidir." });
