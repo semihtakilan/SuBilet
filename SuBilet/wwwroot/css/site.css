@@ -761,3 +761,45 @@ button.sb-koltuk-secili:not(:disabled):hover {
   font-variant-numeric: tabular-nums;
   letter-spacing: .04em;
 }
+
+/* Bilet onayı ve Biletlerim */
+.sb-onay-baslik {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #e3e7ee;
+  border-left: 4px solid #2e9d5b;
+  border-radius: .75rem;
+}
+
+.sb-onay-isaret {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: #2e9d5b;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.sb-bilet-satiri {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding-block: .85rem;
+}
+
+.sb-pnr {
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--sb-lacivert);
+}

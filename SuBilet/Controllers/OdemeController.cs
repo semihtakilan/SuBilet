@@ -69,14 +69,7 @@ public class OdemeController : Controller
             return RedirectToAction("Koltuklar", "Seferler", new { id = hazirlik.Sefer.Id });
         }
 
-        var odeme = sonuc.Odeme!;
-
-        // GEÇİCİ: Bilet onay sayfası Kerim'in işi; o gelince ödeme sonrası oraya yönlendirilecek.
-        var pnrler = string.Join(", ", odeme.Biletler
-            .OrderBy(b => b.KoltukNo)
-            .Select(b => $"Koltuk {b.KoltukNo}: {b.PnrKodu}"));
-        TempData["Mesaj"] = $"Ödemeniz alındı (kart **** {odeme.KartSonDortHane}). PNR kodlarınız: {pnrler}";
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Onay", "Biletler", new { id = sonuc.Odeme!.Id });
     }
 
     private string? KullaniciId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
