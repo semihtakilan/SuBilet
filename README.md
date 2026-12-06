@@ -125,7 +125,7 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 | `relation "AspNetRoles" does not exist` | 5. adım (`dotnet ef database update`) yapılmamış. |
 | Yönetici girişi olmuyor | Yönetici şifresi ilk çalıştırmadan önce verilmemiş ya da kurallara uymuyor. Şifreyi verip uygulamayı yeniden başlatın. |
 
-Bilet almak için bir sefer seçip koltuk ve yolcu bilgilerini girin; ödeme sayfası simülasyondur, kartınızdan para çekilmez. Deneme kartı: `4111 1111 1111 1111`, son kullanma tarihi olarak bu ay ya da sonrası, CVV olarak herhangi 3 hane. Veritabanına kartın yalnızca son 4 hanesi yazılır. Ödemeden sonra bilet onay sayfasında her yolcunun PNR kodu görünür; satın alınan biletler kullanıcı menüsündeki **Biletlerim** sayfasında aktif, geçmiş ve iptal edilen olarak listelenir.
+Bilet almak için bir sefer seçip koltuk ve yolcu bilgilerini girin; ödeme sayfası simülasyondur, kartınızdan para çekilmez. Deneme kartı: `4111 1111 1111 1111`, son kullanma tarihi olarak bu ay ya da sonrası, CVV olarak herhangi 3 hane. Veritabanına kartın yalnızca son 4 hanesi yazılır. Ödemeden sonra bilet onay sayfasında her yolcunun PNR kodu görünür; satın alınan biletler kullanıcı menüsündeki **Biletlerim** sayfasında aktif, geçmiş ve iptal edilen olarak listelenir. Bilet, kalkıştan en geç 1 saat öncesine kadar Biletlerim'den iptal edilebilir; koltuk yeniden satışa açılır, ödemedeki biletlerin hepsi iptal edilince ödeme İade durumuna geçer.
 
 Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet ef database update`.
 
