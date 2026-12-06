@@ -8,10 +8,13 @@
         (Grup: BiletGrubu.Iptal, Ad: "İptal Edilen", Sayi: Model.Iptal.Count, Bos: "İptal edilmiş biletiniz yok.")
     };
     var secili = sekmeler.First(s => s.Grup == Model.SeciliSekme);
+    var simdi = DateTime.Now;
+    var iptalSaati = SuBilet.Servisler.BiletIptalServisi.EnGecIptalSuresi.TotalHours;
 }
 
 <div class="container my-4">
-    <h1 class="h4 mb-3">Biletlerim</h1>
+    <h1 class="h4 mb-1">Biletlerim</h1>
+    <p class="small text-secondary mb-3">Biletinizi kalkıştan en geç @iptalSaati.ToString("0") saat öncesine kadar iptal edebilirsiniz; ücreti kartınıza iade edilir.</p>
 
     <ul class="nav nav-tabs mb-3">
         @foreach (var sekme in sekmeler)
@@ -67,6 +70,20 @@
                             <div class="small text-secondary">PNR</div>
                             <div class="sb-pnr">@bilet.PnrKodu</div>
                             <a asp-action="Onay" asp-route-id="@bilet.OdemeId" class="small">Satın alma özeti</a>
+                            @if (Model.SeciliSekme == BiletGrubu.Aktif)
+                            {
+                                @if (bilet.IptalEdilebilir(simdi))
+                                {
+                                    <form asp-action="Iptal" asp-route-id="@bilet.Id" method="post" class="mt-2"
+                                          onsubmit="return confirm('@bilet.PnrKodu PNR kodlu, @bilet.KoltukNo numaralı koltuk bileti iptal edilsin mi? @bilet.Ucret.ToString("C2") kartınıza iade edilecek.');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Bileti İptal Et</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <div class="small text-secondary mt-2">Kalkışa @iptalSaati.ToString("0") saatten az kaldı, iptal edilemez.</div>
+                                }
+                            }
                         </div>
                     </div>
                 </div>

@@ -1,3 +1,5 @@
+using SuBilet.Servisler;
+
 namespace SuBilet.Models.ViewModels;
 
 public enum BiletGrubu
@@ -30,6 +32,9 @@ public class BiletSatiri
 
     public string YolcuAdSoyad => $"{YolcuAd} {YolcuSoyad}";
 
+    public bool IptalEdilebilir(DateTime simdi) =>
+        BiletIptalServisi.IptalEdilebilir(Durum, SeferDurumu, KalkisZamani, simdi);
+
     // İptal edilen bilet ya da iptal edilen seferin bileti "İptal"; kalkışı geçmiş bilet "Geçmiş"
     public BiletGrubu Grup(DateTime simdi) =>
         Durum == BiletDurumu.Iptal || SeferDurumu == SeferDurumu.Iptal ? BiletGrubu.Iptal
@@ -44,6 +49,7 @@ public class BiletOnayViewModel
     public decimal ToplamTutar { get; set; }
     public string KartSonDortHane { get; set; } = string.Empty;
     public DateTime OdemeTarihi { get; set; }
+    public OdemeDurumu OdemeDurumu { get; set; }
     public List<BiletSatiri> Biletler { get; set; } = new();
 
     // Bir ödemedeki biletlerin hepsi aynı sefere aittir

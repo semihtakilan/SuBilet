@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.Models;
 using SuBilet.Models.ViewModels;
+using SuBilet.Servisler;
 
 namespace SuBilet.Controllers;
 
@@ -13,10 +14,12 @@ namespace SuBilet.Controllers;
 public class BiletlerController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly BiletIptalServisi _biletIptalServisi;
 
-    public BiletlerController(AppDbContext context)
+    public BiletlerController(AppDbContext context, BiletIptalServisi biletIptalServisi)
     {
         _context = context;
+        _biletIptalServisi = biletIptalServisi;
     }
 
     // GET /Biletler?sekme=Gecmis — Biletlerim: aktif, geçmiş ve iptal edilmiş biletler
@@ -71,8 +74,19 @@ public class BiletlerController : Controller
             ToplamTutar = odeme.ToplamTutar,
             KartSonDortHane = odeme.KartSonDortHane,
             OdemeTarihi = odeme.OdemeTarihi,
+            OdemeDurumu = odeme.Durum,
             Biletler = biletler
         });
+    }
+
+    // POST /Biletler/Iptal/5 — kalkıştan en az 1 saat öncesine kadar bilet iptali
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Iptal(int id)
+    {
+        var (basarili, mesaj) = await _biletIptalServisi.IptalEtAsync(KullaniciId()!, id);
+        TempData[basarili ? "Mesaj" : "Hata"] = mesaj;
+        return RedirectToAction(nameof(Index), new { sekme = basarili ? BiletGrubu.Iptal : BiletGrubu.Aktif });
     }
 
     private string? KullaniciId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
