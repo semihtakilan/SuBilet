@@ -803,3 +803,8 @@ button.sb-koltuk-secili:not(:disabled):hover {
   letter-spacing: .12em;
   color: var(--sb-lacivert);
 }
+
+/* Firma paneli: doluluk çubuğu */
+.sb-doluluk {
+  min-width: 8rem;
+}

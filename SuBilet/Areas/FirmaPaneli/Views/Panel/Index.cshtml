@@ -1,0 +1,75 @@
+@model FirmaPanelViewModel
+@{
+    ViewData["Title"] = "Firma Paneli";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <a class="sb-sayac" asp-controller="Otobusler" asp-action="Index">
+            <span class="sb-sayac-deger">@Model.OtobusSayisi</span>
+            <span class="sb-sayac-ad">Otobüs</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a class="sb-sayac" asp-controller="Seferler" asp-action="Index">
+            <span class="sb-sayac-deger">@Model.YaklasanSeferSayisi</span>
+            <span class="sb-sayac-ad">Yaklaşan sefer</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.AktifBiletSayisi</span>
+            <span class="sb-sayac-ad">Satılan koltuk (yaklaşan)</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.YaklasanCiro.ToString("C0")</span>
+            <span class="sb-sayac-ad">Yaklaşan seferlerin cirosu</span>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h6 mb-0">Yaklaşan Seferler</h2>
+    <a asp-controller="Seferler" asp-action="Ekle" class="btn btn-primary btn-sm">Yeni Sefer</a>
+</div>
+
+@if (Model.YaklasanSeferler.Count == 0)
+{
+    <div class="sb-kart text-center text-secondary py-4">Yaklaşan seferiniz yok.</div>
+}
+else
+{
+    <div class="sb-tablo table-responsive">
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Güzergâh</th>
+                    <th>Kalkış</th>
+                    <th>Otobüs</th>
+                    <th style="min-width: 9rem">Doluluk</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sefer in Model.YaklasanSeferler)
+                {
+                    <tr>
+                        <td class="fw-semibold">@sefer.KalkisYeri &rarr; @sefer.VarisYeri</td>
+                        <td class="text-nowrap">@sefer.KalkisZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td class="text-nowrap">@sefer.Plaka</td>
+                        <td><partial name="_Doluluk" model="sefer" /></td>
+                        <td class="text-end">
+                            <a asp-controller="Seferler" asp-action="Yolcular" asp-route-id="@sefer.Id" class="btn btn-sm btn-outline-primary text-nowrap">Yolcular</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.YaklasanSeferSayisi > Model.YaklasanSeferler.Count)
+    {
+        <a asp-controller="Seferler" asp-action="Index" class="d-inline-block small mt-2">Tüm yaklaşan seferler (@Model.YaklasanSeferSayisi)</a>
+    }
+}
