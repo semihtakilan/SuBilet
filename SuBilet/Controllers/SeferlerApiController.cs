@@ -17,18 +17,42 @@ namespace SuBilet.Controllers
             _context = context;
         }
 
+        // Filtresiz çağrı tüm seferleri döner (yönetim). Mobil arama kalkış/varış şehri ve tarih verir;
+        // filtre verilince yalnızca satıştaki (aktif ve kalkmamış) seferler, kalkış saatine göre döner.
+        // Örnek: GET /api/seferler?kalkisSehirId=6&varisSehirId=34&tarih=2026-12-10
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<SeferResponseDto>>> GetSeferler()
+        public async Task<ActionResult<IEnumerable<SeferResponseDto>>> GetSeferler(
+            [FromQuery] int? kalkisSehirId, [FromQuery] int? varisSehirId, [FromQuery] DateOnly? tarih)
         {
-            var seferler = await _context.Seferler
+            var sorgu = _context.Seferler
+                .AsNoTracking()
                 .Include(s => s.Firma)
                 .Include(s => s.Otobus)
                 .Include(s => s.KalkisSehir)
                 .Include(s => s.VarisSehir)
-                .Select(s => MapToResponseDto(s))
-                .ToListAsync();
+                .AsQueryable();
 
-            return Ok(seferler);
+            if (kalkisSehirId.HasValue || varisSehirId.HasValue || tarih.HasValue)
+            {
+                var simdi = DateTime.Now;
+                sorgu = sorgu.Where(s => s.Durum == SeferDurumu.Aktif && s.KalkisZamani > simdi);
+
+                if (kalkisSehirId.HasValue)
+                    sorgu = sorgu.Where(s => s.KalkisSehirId == kalkisSehirId);
+                if (varisSehirId.HasValue)
+                    sorgu = sorgu.Where(s => s.VarisSehirId == varisSehirId);
+                if (tarih.HasValue)
+                {
+                    var gunBasi = tarih.Value.ToDateTime(TimeOnly.MinValue);
+                    sorgu = sorgu.Where(s => s.KalkisZamani >= gunBasi && s.KalkisZamani < gunBasi.AddDays(1));
+                }
+
+                sorgu = sorgu.OrderBy(s => s.KalkisZamani);
+            }
+
+            var seferler = await sorgu.ToListAsync();
+            var doluKoltuklar = await DoluKoltukSayilariAsync(seferler.Select(s => s.Id).ToList());
+            return Ok(seferler.Select(s => MapToResponseDto(s, doluKoltuklar.GetValueOrDefault(s.Id))));
         }
 
         [HttpGet("{id}")]
@@ -44,7 +68,8 @@ namespace SuBilet.Controllers
             if (sefer == null)
                 return NotFound(new { message = $"{id} numaralı sefer bulunamadı." });
 
-            return Ok(MapToResponseDto(sefer));
+            var doluKoltuklar = await DoluKoltukSayilariAsync(new List<int> { id });
+            return Ok(MapToResponseDto(sefer, doluKoltuklar.GetValueOrDefault(id)));
         }
 
         [HttpPost]
@@ -143,7 +168,14 @@ namespace SuBilet.Controllers
             return null;
         }
 
-        private static SeferResponseDto MapToResponseDto(Sefer sefer)
+        // İptal edilen biletler koltuğu boşaltır; yalnızca aktif biletler sayılır
+        private Task<Dictionary<int, int>> DoluKoltukSayilariAsync(List<int> seferIdleri) =>
+            _context.Biletler
+                .Where(b => seferIdleri.Contains(b.SeferId) && b.Durum == BiletDurumu.Aktif)
+                .GroupBy(b => b.SeferId)
+                .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+        private static SeferResponseDto MapToResponseDto(Sefer sefer, int doluKoltukSayisi = 0)
         {
             return new SeferResponseDto
             {
@@ -160,7 +192,12 @@ namespace SuBilet.Controllers
                 TahminiVarisZamani = sefer.TahminiVarisZamani ?? DateTime.MinValue,
                 Fiyat = sefer.Fiyat ?? 0,
                 DurumId = (int)sefer.Durum,
-                Durum = sefer.Durum.ToString()
+                Durum = sefer.Durum.ToString(),
+                FirmaLogoUrl = sefer.Firma?.LogoUrl,
+                KoltukDuzeni = (int)(sefer.Otobus?.KoltukDuzeni ?? Models.KoltukDuzeni.IkiArtiIki),
+                KoltukSayisi = sefer.Otobus?.KoltukSayisi ?? 0,
+                BosKoltukSayisi = Math.Max((sefer.Otobus?.KoltukSayisi ?? 0) - doluKoltukSayisi, 0),
+                Ozellikler = sefer.Otobus?.Ozellikler ?? new List<string>()
             };
         }
     }
