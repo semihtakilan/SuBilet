@@ -101,6 +101,8 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 
 `admin@subilet.com` ve 4. adımda verdiğiniz şifreyle giriş yapın. Yönetici hesabı Admin rolündedir; sağ üstteki menüden **Yönetim Paneli**'ne (ya da doğrudan http://localhost:5214/Admin adresine) girebilirsiniz. Kendi kendine üye olan kullanıcılar Yolcu rolündedir; yönetim paneline giremez.
 
+**Firma paneli:** Yönetim Paneli > Kullanıcılar sayfasında bir kullanıcıya firma seçip **Yetkili Yap** deyin. Kullanıcı yeniden giriş yapınca menüsünde **Firma Paneli** (http://localhost:5214/FirmaPaneli) görünür. Firma yetkilisi yalnızca kendi firmasının otobüs ve seferlerini yönetir, her seferin doluluğunu ve yolcu listesini görür. Satılmış bileti olan seferin otobüsü ve güzergâhı, yaklaşan seferinde bilet olan otobüsün koltuk düzeni değiştirilemez.
+
 ### Visual Studio ile (Windows)
 
 1. `SuBilet.slnx` dosyasını açın.
@@ -136,6 +138,7 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
 ├── SuBilet.slnx                 # çözüm dosyası
 └── SuBilet/                     # ASP.NET Core MVC projesi
     ├── Areas/Admin/             # yönetim paneli (/Admin, yalnızca Admin rolü)
+    ├── Areas/FirmaPaneli/       # firma paneli (/FirmaPaneli, yalnızca firması atanmış Firma Yetkilisi)
     ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim), SeferlerApi, SehirlerApi, HesapApi (/api/...)
     ├── DTOs/                    # API'nin istek ve yanıt sınıfları
     ├── Data/                    # AppDbContext, seed verisi, Identity ayarları
@@ -177,6 +180,6 @@ PR'ı başka bir üye gözden geçirip birleştirir. Birleştirmeden önce `main
 | 4 | Sefer arama ve sonuç listesi; firma/saat filtreleri ve sıralama; Web API (/api/seferler) + Swagger | Tamamlandı |
 | 5 | Koltuk durumu servisi, koltuk haritası, yolcu bilgileri formu; mobil için JWT, /api/hesap ve /api/sehirler | Tamamlandı |
 | 6 | Ödeme + bilet transaction'ı, simüle ödeme, PNR ve Biletlerim | Tamamlandı |
-| 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | – |
+| 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | Devam ediyor (bilet iptali ve firma paneli hazır; PNR ile sorgulama ve profil bekliyor) |
 | 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | – |
 | 9 | Testler, hata sayfaları, mobil kontrol, README tamamlama | – |

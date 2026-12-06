@@ -13,6 +13,11 @@
                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Panel" asp-action="Index">Yönetim Paneli</a></li>
                     <li><hr class="dropdown-divider" /></li>
                 }
+                @if (User.IsInRole(Roller.FirmaYetkilisi))
+                {
+                    <li><a class="dropdown-item" asp-area="FirmaPaneli" asp-controller="Panel" asp-action="Index">Firma Paneli</a></li>
+                    <li><hr class="dropdown-divider" /></li>
+                }
                 <li><a class="dropdown-item" asp-area="" asp-controller="Biletler" asp-action="Index">Biletlerim</a></li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>

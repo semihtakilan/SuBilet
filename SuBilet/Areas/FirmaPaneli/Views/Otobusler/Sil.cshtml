@@ -1,0 +1,13 @@
+@model Otobus
+@{
+    ViewData["Title"] = "Otobüs Sil";
+}
+
+<div class="sb-kart">
+    <h2 class="h6 text-danger">@Model.Plaka plakalı otobüs silinsin mi?</h2>
+    <p class="small text-secondary">@Model.KoltukDuzeni?.Ad() · @Model.KoltukSayisi koltuk. Bu işlem geri alınamaz.</p>
+    <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+        <a asp-action="Index" class="btn btn-light border">Vazgeç</a>
+    </form>
+</div>

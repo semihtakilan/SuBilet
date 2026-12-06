@@ -1,0 +1,59 @@
+@model Otobus
+@{
+    var yeniMi = Model.Id == 0;
+    ViewData["Title"] = yeniMi ? "Yeni Otobüs" : $"{Model.Plaka} Düzenle";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h6 mb-0">@(yeniMi ? "Yeni Otobüs" : $"{Model.Plaka} plakalı otobüsü düzenle")</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Listeye Dön</a>
+</div>
+
+<div class="sb-kart">
+    <form asp-action="@(yeniMi ? "Ekle" : "Duzenle")" asp-route-id="@(yeniMi ? null : Model.Id)" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Plaka" class="form-label"></label>
+                <input asp-for="Plaka" class="form-control" placeholder="Örn: 06 ABC 123" />
+                <span asp-validation-for="Plaka" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="KoltukDuzeni" class="form-label"></label>
+                <select asp-for="KoltukDuzeni" asp-items="Html.GetEnumSelectList<KoltukDuzeni>()" class="form-select">
+                    <option value="">Seçin</option>
+                </select>
+                <span asp-validation-for="KoltukDuzeni" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="KoltukSayisi" class="form-label"></label>
+                <input asp-for="KoltukSayisi" type="number" min="10" max="60" class="form-control" />
+                <span asp-validation-for="KoltukSayisi" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <span class="form-label d-block">Özellikler</span>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var ozellik in Otobus.OzellikSecenekleri)
+                    {
+                        var kimlik = "ozellik_" + Array.IndexOf(Otobus.OzellikSecenekleri, ozellik);
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="secilenOzellikler" value="@ozellik" id="@kimlik"
+                                   @(Model.Ozellikler.Contains(ozellik) ? "checked" : "") />
+                            <label class="form-check-label" for="@kimlik">@ozellik</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-light border">Vazgeç</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

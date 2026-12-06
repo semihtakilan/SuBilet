@@ -1,0 +1,11 @@
+@model SeferDolulukSatiri
+@* Satılan / toplam koltuk ve doluluk çubuğu *@
+<div class="sb-doluluk">
+    <div class="d-flex justify-content-between small">
+        <span>@Model.SatilanKoltuk / @Model.KoltukSayisi</span>
+        <span class="text-secondary">%@Model.DolulukYuzdesi</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Doluluk" aria-valuenow="@Model.DolulukYuzdesi" aria-valuemin="0" aria-valuemax="100" style="height: .4rem">
+        <div class="progress-bar" style="width: @Model.DolulukYuzdesi%"></div>
+    </div>
+</div>
