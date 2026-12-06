@@ -1,0 +1,76 @@
+@model BiletlerimViewModel
+@{
+    ViewData["Title"] = "Biletlerim";
+    var sekmeler = new[]
+    {
+        (Grup: BiletGrubu.Aktif, Ad: "Aktif", Sayi: Model.Aktif.Count, Bos: "Yaklaşan bir yolculuğunuz yok."),
+        (Grup: BiletGrubu.Gecmis, Ad: "Geçmiş", Sayi: Model.Gecmis.Count, Bos: "Geçmiş yolculuğunuz yok."),
+        (Grup: BiletGrubu.Iptal, Ad: "İptal Edilen", Sayi: Model.Iptal.Count, Bos: "İptal edilmiş biletiniz yok.")
+    };
+    var secili = sekmeler.First(s => s.Grup == Model.SeciliSekme);
+}
+
+<div class="container my-4">
+    <h1 class="h4 mb-3">Biletlerim</h1>
+
+    <ul class="nav nav-tabs mb-3">
+        @foreach (var sekme in sekmeler)
+        {
+            var aktifMi = sekme.Grup == Model.SeciliSekme;
+            <li class="nav-item">
+                <a class="nav-link @(aktifMi ? "active" : "")" aria-current="@(aktifMi ? "page" : null)"
+                   asp-action="Index" asp-route-sekme="@sekme.Grup">
+                    @sekme.Ad <span class="badge rounded-pill text-bg-light border ms-1">@sekme.Sayi</span>
+                </a>
+            </li>
+        }
+    </ul>
+
+    @if (Model.SeciliBiletler.Count == 0)
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center py-5">
+                <p class="text-secondary mb-3">@secili.Bos</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Sefer Ara</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var bilet in Model.SeciliBiletler)
+            {
+                var sure = bilet.VarisZamani - bilet.KalkisZamani;
+                var sureMetni = sure.Minutes == 0 ? $"{(int)sure.TotalHours} sa" : $"{(int)sure.TotalHours} sa {sure.Minutes} dk";
+                var seferIptal = bilet.SeferDurumu == SeferDurumu.Iptal && bilet.Durum != BiletDurumu.Iptal;
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body sb-bilet-satiri py-3">
+                        <div>
+                            <div class="fw-semibold">@bilet.KalkisYeri &rarr; @bilet.VarisYeri</div>
+                            <div class="small text-secondary">
+                                @bilet.FirmaAdi ·
+                                @bilet.KalkisZamani.ToString("d MMMM yyyy ddd") ·
+                                @bilet.KalkisZamani.ToString("HH:mm") - @bilet.VarisZamani.ToString("HH:mm") (@sureMetni)
+                            </div>
+                            <div class="small mt-1">
+                                @bilet.YolcuAdSoyad · Koltuk @bilet.KoltukNo · @bilet.Ucret.ToString("C2")
+                            </div>
+                            @if (Model.SeciliSekme == BiletGrubu.Iptal)
+                            {
+                                <span class="badge text-bg-secondary mt-2">
+                                    @(seferIptal ? "Sefer iptal edildi" : "Bilet iptal edildi")
+                                </span>
+                            }
+                        </div>
+                        <div class="text-sm-end">
+                            <div class="small text-secondary">PNR</div>
+                            <div class="sb-pnr">@bilet.PnrKodu</div>
+                            <a asp-action="Onay" asp-route-id="@bilet.OdemeId" class="small">Satın alma özeti</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
