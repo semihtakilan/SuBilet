@@ -84,6 +84,15 @@ public class BiletSatisServisi
             return new SatisSonucu(null, hataMesaji);
         }
 
+        // Yolcu bilgileri adımındaki kural ödeme anında da geçerli: bir T.C. kimlik no ile
+        // bir seferde tek aktif bilet olur (bu arada başka bir satın almada kullanılmış olabilir)
+        var tcler = yolcular.Select(y => y.TcKimlikNo).ToList();
+        if (await _context.Biletler.AnyAsync(b =>
+                b.SeferId == seferId && b.Durum == BiletDurumu.Aktif && tcler.Contains(b.TcKimlikNo)))
+        {
+            return new SatisSonucu(null, "Yolculardan birinin T.C. kimlik numarasıyla bu seferde zaten aktif bir bilet bulunuyor.");
+        }
+
         var simdi = DateTime.Now;
         var fiyat = sefer.Fiyat ?? 0m;
         var pnrler = await PnrUretici.BenzersizUretAsync(_context, yolcular.Count);
