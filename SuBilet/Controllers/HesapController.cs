@@ -121,4 +121,127 @@ public class HesapController : Controller
     {
         return View();
     }
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> Profil()
+    {
+        var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
+        if (kullanici == null)
+        {
+            return RedirectToAction(nameof(Giris));
+        }
+
+        var model = new ProfilViewModel
+        {
+            Bilgi = new ProfilBilgiFormu
+            {
+                Ad = kullanici.Ad,
+                Soyad = kullanici.Soyad,
+                Eposta = kullanici.Email ?? "",
+                Telefon = kullanici.PhoneNumber ?? ""
+            }
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ProfilGuncelle([Bind(Prefix = "Bilgi")] ProfilBilgiFormu form)
+    {
+        var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
+        if (kullanici == null)
+        {
+            return RedirectToAction(nameof(Giris));
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View("Profil", new ProfilViewModel { Bilgi = form });
+        }
+
+        var yeniEposta = form.Eposta.Trim();
+        var yeniTelefon = form.Telefon.Trim();
+
+        // E-posta değiştiyse başka kullanıcıda olup olmadığını kontrol et
+        if (!string.Equals(kullanici.Email, yeniEposta, StringComparison.OrdinalIgnoreCase))
+        {
+            var epostaSonuc = await _kullaniciYoneticisi.SetEmailAsync(kullanici, yeniEposta);
+            if (!epostaSonuc.Succeeded)
+            {
+                foreach (var hata in epostaSonuc.Errors)
+                    ModelState.AddModelError("Bilgi.Eposta", hata.Description);
+                return View("Profil", new ProfilViewModel { Bilgi = form });
+            }
+            await _kullaniciYoneticisi.SetUserNameAsync(kullanici, yeniEposta);
+        }
+
+        if (kullanici.PhoneNumber != yeniTelefon)
+        {
+            var telSonuc = await _kullaniciYoneticisi.SetPhoneNumberAsync(kullanici, yeniTelefon);
+            if (!telSonuc.Succeeded)
+            {
+                foreach (var hata in telSonuc.Errors)
+                    ModelState.AddModelError("Bilgi.Telefon", hata.Description);
+                return View("Profil", new ProfilViewModel { Bilgi = form });
+            }
+        }
+
+        kullanici.Ad = form.Ad.Trim();
+        kullanici.Soyad = form.Soyad.Trim();
+
+        var guncelleSonuc = await _kullaniciYoneticisi.UpdateAsync(kullanici);
+        if (!guncelleSonuc.Succeeded)
+        {
+            foreach (var hata in guncelleSonuc.Errors)
+                ModelState.AddModelError("", hata.Description);
+            return View("Profil", new ProfilViewModel { Bilgi = form });
+        }
+
+        // Üst menüdeki AdSoyad claim'inin anında yenilenmesi için oturum çerezini tazele
+        await _girisYoneticisi.RefreshSignInAsync(kullanici);
+
+        TempData["Mesaj"] = "Profil bilgileriniz güncellendi.";
+        return RedirectToAction(nameof(Profil));
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SifreDegistir([Bind(Prefix = "Sifre")] SifreDegistirFormu form)
+    {
+        var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
+        if (kullanici == null)
+        {
+            return RedirectToAction(nameof(Giris));
+        }
+
+        var bilgiFormu = new ProfilBilgiFormu
+        {
+            Ad = kullanici.Ad,
+            Soyad = kullanici.Soyad,
+            Eposta = kullanici.Email ?? "",
+            Telefon = kullanici.PhoneNumber ?? ""
+        };
+
+        if (!ModelState.IsValid)
+        {
+            return View("Profil", new ProfilViewModel { Bilgi = bilgiFormu, Sifre = form });
+        }
+
+        var sonuc = await _kullaniciYoneticisi.ChangePasswordAsync(kullanici, form.MevcutSifre, form.YeniSifre);
+        if (!sonuc.Succeeded)
+        {
+            foreach (var hata in sonuc.Errors)
+            {
+                ModelState.AddModelError("", hata.Description);
+            }
+            return View("Profil", new ProfilViewModel { Bilgi = bilgiFormu, Sifre = form });
+        }
+
+        await _girisYoneticisi.RefreshSignInAsync(kullanici);
+        TempData["Mesaj"] = "Şifreniz başarıyla değiştirildi.";
+        return RedirectToAction(nameof(Profil));
+    }
 }
