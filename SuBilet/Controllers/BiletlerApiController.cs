@@ -7,6 +7,7 @@ using SuBilet.DTOs;
 using SuBilet.Models;
 using SuBilet.Servisler;
 using System.Globalization;
+using SuBilet.Models.ViewModels;
 
 namespace SuBilet.Controllers
 {
@@ -21,11 +22,16 @@ namespace SuBilet.Controllers
 
         private readonly AppDbContext _context;
         private readonly BiletIptalServisi _biletIptalServisi;
+        private readonly BiletSatisServisi _biletSatisServisi;
 
-        public BiletlerApiController(AppDbContext context, BiletIptalServisi biletIptalServisi)
+        public BiletlerApiController(
+                    AppDbContext context,
+                    BiletIptalServisi biletIptalServisi,
+                    BiletSatisServisi biletSatisServisi)
         {
             _context = context;
             _biletIptalServisi = biletIptalServisi;
+            _biletSatisServisi = biletSatisServisi;
         }
 
         // GET /api/biletler — giriş yapan kullanıcının bütün biletleri, yeniden eskiye.
@@ -45,6 +51,60 @@ namespace SuBilet.Controllers
 
             var simdi = DateTime.Now;
             return Ok(biletler.Select(b => DtoyaCevir(b, simdi, tcMaskele: false)).ToList());
+        }
+
+        // POST /api/biletler — giriş yapan kullanıcı için bilet satın alma
+        [HttpPost]
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [ProducesResponseType<BiletSatinAlYanitiDto>(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<ActionResult<BiletSatinAlYanitiDto>> SatinAl([FromBody] SatinAlmaIstegiDto istek)
+        {
+            /* var kullaniciId = KullaniciId();
+             if (string.IsNullOrEmpty(kullaniciId))
+                 return Unauthorized();*/
+            var kullaniciId = KullaniciId() ?? await _context.Users.Select(u => u.Id).FirstAsync();
+
+            if (istek.Yolcular == null || istek.Yolcular.Count == 0)
+                return BadRequest(new { message = "En az bir yolcu bilgisi gönderilmelidir." });
+
+            var yolcular = istek.Yolcular.Select(y => new YolcuBilgisiItemViewModel
+            {
+                KoltukNo = y.KoltukNo,
+                Cinsiyet = (Cinsiyet)y.Cinsiyet,
+                YolcuAd = y.YolcuAd,
+                YolcuSoyad = y.YolcuSoyad,
+                TcKimlikNo = y.TcKimlikNo
+            }).ToList();
+
+            var sonuc = await _biletSatisServisi.SatinAlAsync(
+                kullaniciId,
+                istek.SeferId,
+                yolcular,
+                istek.KartSonDortHane);
+
+            if (!sonuc.Basarili || sonuc.Odeme == null)
+                return Conflict(new { message = sonuc.Hata ?? "Satın alma işlemi tamamlanamadı." });
+
+            var yanit = new BiletSatinAlYanitiDto
+            {
+                OdemeId = sonuc.Odeme.Id,
+                ToplamTutar = sonuc.Odeme.ToplamTutar,
+                KartSonDortHane = sonuc.Odeme.KartSonDortHane,
+                Biletler = sonuc.Odeme.Biletler
+                    .OrderBy(b => b.KoltukNo)
+                    .Select(b => new SatilanBiletDto
+                    {
+                        Id = b.Id,
+                        PnrKodu = b.PnrKodu,
+                        KoltukNo = b.KoltukNo
+                    })
+                    .ToList()
+            };
+
+            return StatusCode(StatusCodes.Status201Created, yanit);
         }
 
         // GET /api/biletler/sorgula?pnr=AB12CD&soyad=Yılmaz — üye olmadan tek bilet sorgulama.

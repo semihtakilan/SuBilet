@@ -1,5 +1,38 @@
 namespace SuBilet.DTOs
 {
+    public class SatinAlmaIstegiDto
+    {
+        public int SeferId { get; set; }
+        public string KartSonDortHane { get; set; } = string.Empty;
+        public string? IletisimEposta { get; set; }
+        public string? IletisimTelefon { get; set; }
+        public List<YolcuIstegiDto> Yolcular { get; set; } = new();
+    }
+
+    public class YolcuIstegiDto
+    {
+        public int KoltukNo { get; set; }
+        public int Cinsiyet { get; set; }
+        public string YolcuAd { get; set; } = string.Empty;
+        public string YolcuSoyad { get; set; } = string.Empty;
+        public string TcKimlikNo { get; set; } = string.Empty;
+    }
+
+    public class BiletSatinAlYanitiDto
+    {
+        public int OdemeId { get; set; }
+        public decimal ToplamTutar { get; set; }
+        public string KartSonDortHane { get; set; } = string.Empty;
+        public List<SatilanBiletDto> Biletler { get; set; } = new();
+    }
+
+    public class SatilanBiletDto
+    {
+        public int Id { get; set; }
+        public string PnrKodu { get; set; } = string.Empty;
+        public int KoltukNo { get; set; }
+    }
+
     // Mobil "Biletlerim", PNR sorgulama ve iptal cevaplarındaki bilet.
     // Enum'lar web API'nin geri kalanı gibi sayı + metin olarak döner (cinsiyet: 1 erkek, 2 kadın).
     public class BiletDto
