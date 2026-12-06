@@ -49,5 +49,12 @@ namespace SuBilet.DTOs
         public decimal Fiyat { get; set; }
         public int DurumId { get; set; }
         public string Durum { get; set; } = string.Empty;
+
+        // Mobil sefer listesi ve koltuk haritası için (koltukDuzeni: 1 = 2+1, 2 = 2+2)
+        public string? FirmaLogoUrl { get; set; }
+        public int KoltukDuzeni { get; set; }
+        public int KoltukSayisi { get; set; }
+        public int BosKoltukSayisi { get; set; }
+        public List<string> Ozellikler { get; set; } = new();
     }
 }
