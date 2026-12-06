@@ -1,28 +1,92 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SuBilet.Data;
 using SuBilet.Models;
 using SuBilet.Models.ViewModels;
 
 namespace SuBilet.Servisler;
 
-// GEÇİCİ (6. hafta): Simüle ödeme sayfası uçtan uca çalışsın diye en küçük satış.
-// Furkan'ın işi (ödeme ve bilet kayıtlarının tek transaction içinde oluşturulması,
-// aynı koltuğun eşzamanlı satışının engellenmesi) bu metodun içini değiştirecek;
-// ödeme sayfası yalnızca SatinAlAsync'i çağırır, imza aynı kalabilir.
+public record SatisSonucu(Odeme? Odeme, string? Hata)
+{
+    public bool Basarili => Odeme != null;
+}
+
+// Ödeme ve bilet kayıtları tek bir transaction içinde oluşturulur: biri kaydedilemezse hiçbiri kaydedilmez.
+// Aynı koltuğun iki kez satılması iki katmanda engellenir:
+//   1. Satış sırasında seferin satırı kilitlenir (SELECT ... FOR UPDATE). Aynı sefere aynı anda gelen
+//      ikinci satış, birincisi bitene kadar bekler; sonra koltukları yeniden kontrol edince dolu görür.
+//   2. Biletler tablosundaki (SeferId, KoltukNo) benzersiz indeksi son güvencedir; kilidi atlayan bir
+//      kayıt olursa veritabanı reddeder ve kullanıcıya "koltuk doldu" mesajı gösterilir.
 public class BiletSatisServisi
 {
-    private readonly AppDbContext _context;
+    private const string KoltukIndeksi = "IX_Biletler_SeferId_KoltukNo";
+    private const string PnrIndeksi = "IX_Biletler_PnrKodu";
+    private const int EnFazlaDeneme = 3;
 
-    public BiletSatisServisi(AppDbContext context)
+    private readonly AppDbContext _context;
+    private readonly KoltukDurumServisi _koltukDurumServisi;
+
+    public BiletSatisServisi(AppDbContext context, KoltukDurumServisi koltukDurumServisi)
     {
         _context = context;
+        _koltukDurumServisi = koltukDurumServisi;
     }
 
     // Kart bilgilerinden yalnızca son 4 hane gelir ve saklanır
-    public async Task<Odeme> SatinAlAsync(
-        string kullaniciId, Sefer sefer, IReadOnlyList<YolcuBilgisiItemViewModel> yolcular, string kartSonDortHane)
+    public async Task<SatisSonucu> SatinAlAsync(
+        string kullaniciId, int seferId, IReadOnlyList<YolcuBilgisiItemViewModel> yolcular, string kartSonDortHane)
     {
+        for (var deneme = 1; ; deneme++)
+        {
+            _context.ChangeTracker.Clear();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var sonuc = await KaydetAsync(kullaniciId, seferId, yolcular, kartSonDortHane);
+                if (sonuc.Basarili)
+                {
+                    await transaction.CommitAsync();
+                }
+
+                // Başarısızsa transaction commit edilmeden kapanır, yani geri alınır
+                return sonuc;
+            }
+            catch (DbUpdateException ex) when (BenzersizlikIhlali(ex) == KoltukIndeksi)
+            {
+                return new SatisSonucu(null, "Seçtiğiniz koltuklardan biri az önce satıldı. Lütfen başka bir koltuk seçin.");
+            }
+            catch (DbUpdateException ex) when (BenzersizlikIhlali(ex) == PnrIndeksi && deneme < EnFazlaDeneme)
+            {
+                // Aynı anda başka bir satış aynı PNR'ı aldı (çok nadir); yeni PNR'larla baştan denenir
+            }
+        }
+    }
+
+    private async Task<SatisSonucu> KaydetAsync(
+        string kullaniciId, int seferId, IReadOnlyList<YolcuBilgisiItemViewModel> yolcular, string kartSonDortHane)
+    {
+        // Seferin satırını transaction bitene kadar kilitler; aynı seferin satışları sıraya girer
+        await _context.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM \"Seferler\" WHERE \"Id\" = {seferId} FOR UPDATE");
+
+        // Kilit alındıktan sonra sefer ve koltuklar yeniden okunur: bekleme sırasında satılan koltuklar da görünür
+        var sefer = await _context.Seferler.AsNoTracking().FirstOrDefaultAsync(s => s.Id == seferId);
+        if (sefer == null || sefer.Durum != SeferDurumu.Aktif || sefer.KalkisZamani <= DateTime.Now)
+        {
+            return new SatisSonucu(null, "Bu sefer için bilet satışı yapılmıyor.");
+        }
+
+        var (koltuklarUygun, hataMesaji) = await _koltukDurumServisi.SecimiDogrulaAsync(
+            seferId, yolcular.Select(y => (y.KoltukNo, y.Cinsiyet)).ToList());
+        if (!koltuklarUygun)
+        {
+            return new SatisSonucu(null, hataMesaji);
+        }
+
         var simdi = DateTime.Now;
         var fiyat = sefer.Fiyat ?? 0m;
+        var pnrler = await PnrUretici.BenzersizUretAsync(_context, yolcular.Count);
 
         var odeme = new Odeme
         {
@@ -32,14 +96,14 @@ public class BiletSatisServisi
             OdemeTarihi = simdi,
             Durum = OdemeDurumu.Basarili,
             Biletler = yolcular
-                .Select(y => new Bilet
+                .Select((y, i) => new Bilet
                 {
-                    PnrKodu = PnrUretici.Uret(),
-                    SeferId = sefer.Id,
+                    PnrKodu = pnrler[i],
+                    SeferId = seferId,
                     KullaniciId = kullaniciId,
                     KoltukNo = y.KoltukNo,
-                    YolcuAd = y.YolcuAd,
-                    YolcuSoyad = y.YolcuSoyad,
+                    YolcuAd = y.YolcuAd.Trim(),
+                    YolcuSoyad = y.YolcuSoyad.Trim(),
                     TcKimlikNo = y.TcKimlikNo,
                     Cinsiyet = y.Cinsiyet,
                     Ucret = fiyat,
@@ -49,8 +113,15 @@ public class BiletSatisServisi
                 .ToList()
         };
 
+        // Ödeme ve biletleri tek SaveChanges ile, transaction içinde yazılır
         _context.Odemeler.Add(odeme);
         await _context.SaveChangesAsync();
-        return odeme;
+        return new SatisSonucu(odeme, null);
     }
+
+    // Benzersiz indeks ihlaliyse indeksin adını, değilse null döndürür
+    private static string? BenzersizlikIhlali(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
+            ? pg.ConstraintName
+            : null;
 }
