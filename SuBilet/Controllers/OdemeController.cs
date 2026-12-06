@@ -56,18 +56,20 @@ public class OdemeController : Controller
             return View(model);
         }
 
-        var odeme = await _biletSatisServisi.SatinAlAsync(
-            KullaniciId()!, hazirlik.Sefer!, model.Rezervasyon.Yolcular,
+        var sonuc = await _biletSatisServisi.SatinAlAsync(
+            KullaniciId()!, hazirlik.Sefer!.Id, model.Rezervasyon.Yolcular,
             KartNumarasiAttribute.SonDortHane(model.KartNumarasi));
 
         TempData.Remove(BekleyenRezervasyon.TempDataAnahtari);
 
-        // GEÇİCİ: Bilet onay sayfası Kerim'in işi; o gelince ödeme sonrası oraya yönlendirilecek.
-        var pnrler = string.Join(", ", odeme.Biletler
-            .OrderBy(b => b.KoltukNo)
-            .Select(b => $"Koltuk {b.KoltukNo}: {b.PnrKodu}"));
-        TempData["Mesaj"] = $"Ödemeniz alındı (kart **** {odeme.KartSonDortHane}). PNR kodlarınız: {pnrler}";
-        return RedirectToAction("Index", "Home");
+        if (!sonuc.Basarili)
+        {
+            // Bu arada koltuk satıldıysa ya da sefer satıştan kalktıysa hiçbir kayıt yapılmadı
+            TempData["Hata"] = sonuc.Hata;
+            return RedirectToAction("Koltuklar", "Seferler", new { id = hazirlik.Sefer.Id });
+        }
+
+        return RedirectToAction("Onay", "Biletler", new { id = sonuc.Odeme!.Id });
     }
 
     private string? KullaniciId() => User.FindFirstValue(ClaimTypes.NameIdentifier);

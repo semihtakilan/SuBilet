@@ -1,0 +1,70 @@
+@model BiletOnayViewModel
+@{
+    ViewData["Title"] = "Bilet Onayı";
+    var sefer = Model.Sefer;
+}
+
+<div class="container my-4">
+    <section class="sb-onay-baslik mb-3">
+        <div class="sb-onay-isaret" aria-hidden="true">✓</div>
+        <div>
+            <h1 class="h4 mb-1">Biletiniz hazır</h1>
+            <p class="mb-0 text-secondary">
+                Ödemeniz alındı (kart **** @Model.KartSonDortHane).
+                PNR kodunuzu not edin; biletinizi bu kodla sorgulayabilirsiniz.
+            </p>
+        </div>
+    </section>
+
+    <div class="row g-3 align-items-start">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h6 mb-1">@sefer.KalkisYeri &rarr; @sefer.VarisYeri</h2>
+                    <div class="small text-secondary">
+                        @sefer.FirmaAdi ·
+                        @sefer.KalkisZamani.ToString("d MMMM yyyy dddd") ·
+                        @sefer.KalkisZamani.ToString("HH:mm") - @sefer.VarisZamani.ToString("HH:mm")
+                    </div>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var bilet in Model.Biletler)
+                    {
+                        <li class="list-group-item sb-bilet-satiri">
+                            <div>
+                                <div class="fw-semibold">@bilet.YolcuAdSoyad</div>
+                                <div class="small text-secondary">Koltuk @bilet.KoltukNo · @bilet.Cinsiyet.Ad()</div>
+                            </div>
+                            <div class="text-sm-end">
+                                <div class="small text-secondary">PNR</div>
+                                <div class="sb-pnr">@bilet.PnrKodu</div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Ödeme Özeti</h2>
+                    <dl class="row small mb-3">
+                        <dt class="col-6 fw-normal text-secondary">Ödeme tarihi</dt>
+                        <dd class="col-6 text-end mb-1">@Model.OdemeTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+                        <dt class="col-6 fw-normal text-secondary">Bilet sayısı</dt>
+                        <dd class="col-6 text-end mb-1">@Model.Biletler.Count</dd>
+                        <dt class="col-6 fw-normal text-secondary">Kart</dt>
+                        <dd class="col-6 text-end mb-0">**** @Model.KartSonDortHane</dd>
+                    </dl>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
+                        <span class="text-secondary">Toplam Tutar</span>
+                        <strong class="fs-5">@Model.ToplamTutar.ToString("C2")</strong>
+                    </div>
+                    <a asp-action="Index" class="btn btn-primary w-100 mb-2">Biletlerim</a>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary w-100">Yeni Bilet Ara</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
