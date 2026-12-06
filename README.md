@@ -89,11 +89,14 @@ API'yi denemek için Swagger UI: **http://localhost:5214/swagger** (yalnızca De
 
 | Uç nokta | Açıklama |
 |---|---|
-| `GET/POST/PUT/DELETE /api/seferler` | Seferler |
+| `GET/POST/PUT/DELETE /api/seferler` | Seferler. `GET /api/seferler?kalkisSehirId=6&varisSehirId=34&tarih=2026-12-10` yalnızca satıştaki seferleri döner; cevapta koltuk düzeni ve boş koltuk sayısı da var |
 | `GET /api/sehirler` | 81 il, Türkçe alfabe sırasıyla |
 | `POST /api/hesap/kayit` | Yolcu kaydı; token döner (aynı e-posta: 409) |
 | `POST /api/hesap/giris` | Giriş; token döner (hatalı: 401, 5 hatada kilit: 423) |
 | `GET /api/hesap/ben` | Token'ın sahibi (token gerekir) |
+| `GET /api/biletler` | Giriş yapan kullanıcının biletleri, sefer özetiyle (token gerekir) |
+| `GET /api/biletler/sorgula?pnr=&soyad=` | Üye olmadan PNR + soyadla bilet sorgulama; T.C. maskeli döner (bulunamazsa 404) |
+| `POST /api/biletler/{id}/iptal` | Bilet iptali, kalkışa en az 1 saat kala (token gerekir; başkasının bileti 403, süre geçti 409) |
 
 Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`'i çalıştırın, yanıttaki `token`'ı kopyalayın, sağ üstteki **Authorize** düğmesine yapıştırın. Mobil uygulama token'ı her istekte `Authorization: Bearer <token>` başlığıyla gönderir; web sitesi çerezle çalışmaya devam eder.
 
@@ -136,7 +139,7 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
 ├── SuBilet.slnx                 # çözüm dosyası
 └── SuBilet/                     # ASP.NET Core MVC projesi
     ├── Areas/Admin/             # yönetim paneli (/Admin, yalnızca Admin rolü)
-    ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim), SeferlerApi, SehirlerApi, HesapApi (/api/...)
+    ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim), SeferlerApi, SehirlerApi, HesapApi, BiletlerApi (/api/...)
     ├── DTOs/                    # API'nin istek ve yanıt sınıfları
     ├── Data/                    # AppDbContext, seed verisi, Identity ayarları
     ├── Dogrulama/               # T.C. kimlik no, telefon, kart numarası (Luhn) ve son kullanma tarihi doğrulama attribute'ları
