@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.Models;
+using SuBilet.Servisler;
 
 namespace SuBilet.Areas.Admin.Controllers;
 
@@ -39,8 +40,8 @@ public class OtobuslerController : AdminControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ekle(Otobus otobus, List<string>? secilenOzellikler)
     {
-        otobus.Plaka = PlakaDuzenle(otobus.Plaka);
-        otobus.Ozellikler = OzellikleriAyikla(secilenOzellikler);
+        otobus.Plaka = OtobusKurallari.PlakaDuzenle(otobus.Plaka);
+        otobus.Ozellikler = OtobusKurallari.OzellikleriAyikla(secilenOzellikler);
         await PlakaKontrolAsync(otobus);
 
         if (ModelState.IsValid)
@@ -74,8 +75,8 @@ public class OtobuslerController : AdminControllerBase
     {
         if (id != otobus.Id) return NotFound();
 
-        otobus.Plaka = PlakaDuzenle(otobus.Plaka);
-        otobus.Ozellikler = OzellikleriAyikla(secilenOzellikler);
+        otobus.Plaka = OtobusKurallari.PlakaDuzenle(otobus.Plaka);
+        otobus.Ozellikler = OtobusKurallari.OzellikleriAyikla(secilenOzellikler);
         await PlakaKontrolAsync(otobus);
 
         if (ModelState.IsValid)
@@ -134,17 +135,6 @@ public class OtobuslerController : AdminControllerBase
         TempData["Mesaj"] = $"{otobus.Plaka} plakalı otobüs silindi.";
         return RedirectToAction(nameof(Index));
     }
-
-    // Plaka hep aynı biçimde saklansın diye kırpılıp büyük harfe çevrilir.
-    // ToUpperInvariant: uygulama Türkçe çalıştığı için ToUpper "i" harfini "İ" yapardı.
-    private static string PlakaDuzenle(string? plaka) => (plaka ?? "").Trim().ToUpperInvariant();
-
-    // Formdan yalnızca tanımlı özellikler kabul edilir
-    private static List<string> OzellikleriAyikla(List<string>? secilenler) =>
-        (secilenler ?? new List<string>())
-            .Where(o => Otobus.OzellikSecenekleri.Contains(o))
-            .Distinct()
-            .ToList();
 
     // Plaka veritabanında benzersiz; aynı plaka başka otobüste varsa forma hata yazılır.
     // Yeni kayıtta Id 0 olduğu için tüm otobüslerle karşılaştırılır.
