@@ -57,4 +57,18 @@ namespace SuBilet.DTOs
         public int BosKoltukSayisi { get; set; }
         public List<string> Ozellikler { get; set; } = new();
     }
+
+    // GET /api/seferler/{id}/koltuklar cevabı
+    public class KoltukDurumuDto
+    {
+        public int KoltukDuzeni { get; set; }
+        public int KoltukSayisi { get; set; }
+        public List<DoluKoltukDto> DoluKoltuklar { get; set; } = new();
+    }
+
+    public class DoluKoltukDto
+    {
+        public int KoltukNo { get; set; }
+        public int Cinsiyet { get; set; }
+    }
 }
