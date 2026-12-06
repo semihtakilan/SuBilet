@@ -180,6 +180,6 @@ PR'ı başka bir üye gözden geçirip birleştirir. Birleştirmeden önce `main
 | 4 | Sefer arama ve sonuç listesi; firma/saat filtreleri ve sıralama; Web API (/api/seferler) + Swagger | Tamamlandı |
 | 5 | Koltuk durumu servisi, koltuk haritası, yolcu bilgileri formu; mobil için JWT, /api/hesap ve /api/sehirler | Tamamlandı |
 | 6 | Ödeme + bilet transaction'ı, simüle ödeme, PNR ve Biletlerim | Tamamlandı |
-| 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | Devam ediyor (firma paneli hazır) |
+| 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | Devam ediyor (bilet iptali ve firma paneli hazır; PNR ile sorgulama ve profil bekliyor) |
 | 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | – |
 | 9 | Testler, hata sayfaları, mobil kontrol, README tamamlama | – |
