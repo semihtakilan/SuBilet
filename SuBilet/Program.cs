@@ -25,6 +25,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddScoped<KoltukDurumServisi>();
 builder.Services.AddScoped<BiletSatisServisi>();
+builder.Services.AddScoped<BiletIptalServisi>();
 
 // Bağlantı dizesi depoda değil, User Secrets'ta tutulur (README > Kurulum).
 var baglantiDizesi = builder.Configuration.GetConnectionString("SuBiletDb")
