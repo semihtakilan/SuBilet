@@ -59,7 +59,8 @@ namespace SuBilet.Controllers
             if (string.IsNullOrWhiteSpace(pnr) || string.IsNullOrWhiteSpace(soyad))
                 return BadRequest(new { message = "PNR kodu ve soyadı girin." });
 
-            var pnrKodu = pnr.Trim().ToUpper(Turkce);
+            // PNR bir koddur: Türkçe kurala göre büyütülürse "i" harfi "İ" olur
+            var pnrKodu = pnr.Trim().ToUpperInvariant();
             var bilet = await BiletSorgusu().FirstOrDefaultAsync(b => b.PnrKodu == pnrKodu);
 
             if (bilet == null || BuyukHarf(bilet.YolcuSoyad) != BuyukHarf(soyad))
