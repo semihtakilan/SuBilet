@@ -1,0 +1,16 @@
+@model SeferDolulukSatiri
+@{
+    ViewData["Title"] = "Sefer Sil";
+}
+
+<div class="sb-kart">
+    <h2 class="h6 text-danger">Sefer silinsin mi?</h2>
+    <p class="small text-secondary">
+        @Model.KalkisYeri &rarr; @Model.VarisYeri · @Model.KalkisZamani.ToString("dd.MM.yyyy HH:mm") · @Model.Plaka.
+        Bu işlem geri alınamaz.
+    </p>
+    <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+        <a asp-action="Index" class="btn btn-light border">Vazgeç</a>
+    </form>
+</div>
