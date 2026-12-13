@@ -69,7 +69,15 @@
                         <div class="text-sm-end">
                             <div class="small text-secondary">PNR</div>
                             <div class="sb-pnr">@bilet.PnrKodu</div>
-                            <a asp-action="Onay" asp-route-id="@bilet.OdemeId" class="small">Satın alma özeti</a>
+                            <div>
+                                <a asp-action="Onay" asp-route-id="@bilet.OdemeId" class="small">Satın alma özeti</a>
+                            </div>
+                            @if (bilet.Durum != BiletDurumu.Iptal)
+                            {
+                                <div class="mt-2">
+                                    <a asp-action="PdfIndir" asp-route-id="@bilet.Id" class="btn btn-outline-primary btn-sm">PDF İndir</a>
+                                </div>
+                            }
                             @if (Model.SeciliSekme == BiletGrubu.Aktif)
                             {
                                 @if (bilet.IptalEdilebilir(simdi))

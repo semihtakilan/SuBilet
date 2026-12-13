@@ -34,7 +34,7 @@
                 </div>
             </div>
 
-            @if (Model.Sorgulandi)
+@if (Model.Sorgulandi)
             {
                 if (Model.Bilet == null)
                 {
@@ -90,11 +90,20 @@
                                 <dt class="col-5 fw-normal text-secondary">Bilet Ücreti</dt>
                                 <dd class="col-7 text-end mb-0 fw-semibold">@b.Ucret.ToString("C2")</dd>
                             </dl>
+
+                            @if (b.Durum != BiletDurumu.Iptal)
+                            {
+                                <div class="border-top pt-3 mt-3">
+                                    <a asp-action="PdfIndir" asp-route-pnr="@b.PnrKodu" asp-route-soyad="@b.YolcuSoyad" class="btn btn-outline-primary w-100">
+                                        Bileti PDF İndir (QR Kodlu)
+                                    </a>
+                                </div>
+                            }
                         </div>
                     </div>
                 }
-            }
-        </div>
+            }        
+            </div>
     </div>
 </div>
 
