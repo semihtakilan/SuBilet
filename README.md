@@ -90,9 +90,12 @@ API'yi denemek için Swagger UI: **http://localhost:5214/swagger** (yalnızca De
 
 | Uç nokta | Açıklama |
 |---|---|
-| `GET/POST/PUT/DELETE /api/seferler` | Seferler. `GET /api/seferler?kalkisSehirId=6&varisSehirId=34&tarih=2026-12-10` yalnızca satıştaki seferleri döner; cevapta koltuk düzeni ve boş koltuk sayısı da var |
+| `GET/POST/PUT/DELETE /api/seferler` | Seferler. `GET /api/seferler?kalkisSehirId=6&varisSehirId=34&tarih=2026-12-10` yalnızca satıştaki seferleri döner; cevapta koltuk düzeni ve boş koltuk sayısı da var. Ekleme, güncelleme ve silme token ister: Admin her firmanın, Firma Yetkilisi yalnızca kendi firmasının seferlerini değiştirir (başka firma 403, satılmış bileti olan sefer 409) |
 | `GET /api/seferler/{id}/koltuklar` | Koltuk düzeni, koltuk sayısı ve satılmış koltuklar (koltuk no + cinsiyet) |
-| `GET /api/sehirler` | 81 il, Türkçe alfabe sırasıyla |
+| `GET /api/sehirler`, `GET /api/sehirler/{id}` | 81 il, Türkçe alfabe sırasıyla |
+| `POST/PUT/DELETE /api/sehirler` | Şehir yönetimi (yalnızca Admin; aynı ad ya da plaka, seferde kullanılan şehir 409) |
+| `GET /api/firmalar`, `GET /api/firmalar/{id}` | Firmalar; `?aktif=true` yalnızca aktif olanlar |
+| `POST/PUT/DELETE /api/firmalar` | Firma yönetimi (yalnızca Admin; aynı ad, otobüsü ya da seferi olan firma 409) |
 | `POST /api/hesap/kayit` | Yolcu kaydı; token döner (aynı e-posta: 409) |
 | `POST /api/hesap/giris` | Giriş; token döner (hatalı: 401, 5 hatada kilit: 423) |
 | `GET /api/hesap/ben` | Token'ın sahibi (token gerekir) |
@@ -153,6 +156,7 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
     ├── Models/                  # varlıklar ve ViewModel'ler
     ├── Servisler/               # sefer filtreleme ve sıralama, koltuk planı ve koltuk durumu, bilet satışı, iptali ve PDF'i, JWT üretimi
     ├── Views/
+    ├── ViewComponents/          # ana sayfadaki popüler güzergâhlar
     └── wwwroot/                 # css, js, kütüphaneler
 ```
 

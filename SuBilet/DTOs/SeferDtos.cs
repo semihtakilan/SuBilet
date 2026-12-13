@@ -23,7 +23,7 @@ namespace SuBilet.DTOs
         [Required(ErrorMessage = "Tahmini varış zamanı zorunludur.")]
         public DateTime TahminiVarisZamani { get; set; }
 
-        [Range(0.01, double.MaxValue, ErrorMessage = "Fiyat 0'dan büyük olmalıdır.")]
+        [Range(typeof(decimal), "1", "100000", ErrorMessage = "Fiyat 1 ile 100.000 TL arasında olmalıdır.")]
         public decimal Fiyat { get; set; }
 
         public SeferDurumu Durum { get; set; } = SeferDurumu.Aktif;
