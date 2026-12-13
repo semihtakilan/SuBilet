@@ -1,0 +1,87 @@
+@model SeferYolculariViewModel
+@{
+    var sefer = Model.Sefer;
+    ViewData["Title"] = $"{sefer.KalkisYeri} - {sefer.VarisYeri} Yolcu Listesi";
+}
+
+<a asp-action="Index" class="btn btn-link px-0 mb-2">&larr; Seferlere dön</a>
+
+<section class="sb-koltuk-ozet mb-3">
+    <div>
+        <h2 class="h5 mb-1">@sefer.KalkisYeri &rarr; @sefer.VarisYeri</h2>
+        <p class="mb-0 text-secondary small">
+            @sefer.KalkisZamani.ToString("d MMMM yyyy dddd HH:mm") · @sefer.Plaka (@Model.KoltukDuzeni.Ad()) ·
+            <span class="badge @(sefer.Durum == SeferDurumu.Iptal ? "text-bg-danger" : "text-bg-secondary")">@sefer.Durum.Ad()</span>
+        </p>
+    </div>
+    <div class="text-lg-end">
+        <div class="sb-koltuk-fiyat">@sefer.Ciro.ToString("C2")</div>
+        <small class="text-secondary">ciro (aktif biletler)</small>
+    </div>
+</section>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">%@sefer.DolulukYuzdesi</span>
+            <span class="sb-sayac-ad">Doluluk</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@sefer.SatilanKoltuk / @sefer.KoltukSayisi</span>
+            <span class="sb-sayac-ad">Satılan koltuk (@sefer.BosKoltuk boş)</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.ErkekSayisi / @Model.KadinSayisi</span>
+            <span class="sb-sayac-ad">Erkek / kadın yolcu</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.IptalEdilenBilet</span>
+            <span class="sb-sayac-ad">İptal edilen bilet</span>
+        </div>
+    </div>
+</div>
+
+@if (Model.Yolcular.Count == 0)
+{
+    <div class="sb-kart text-center text-secondary py-4">Bu sefere henüz bilet satılmadı.</div>
+}
+else
+{
+    <div class="sb-tablo table-responsive">
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Koltuk</th>
+                    <th>Yolcu</th>
+                    <th>Cinsiyet</th>
+                    <th>T.C. Kimlik No</th>
+                    <th>PNR</th>
+                    <th class="text-end">Ücret</th>
+                    <th class="text-end">Satış</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var yolcu in Model.Yolcular)
+                {
+                    <tr>
+                        <td class="fw-semibold">@yolcu.KoltukNo</td>
+                        <td class="text-nowrap">@yolcu.AdSoyad</td>
+                        <td>
+                            <span class="badge" style="background: var(@(yolcu.Cinsiyet == Cinsiyet.Kadin ? "--sb-koltuk-kadin" : "--sb-koltuk-erkek"))">@yolcu.Cinsiyet.Ad()</span>
+                        </td>
+                        <td class="text-nowrap font-monospace small">@yolcu.MaskeliTcKimlikNo</td>
+                        <td class="font-monospace">@yolcu.PnrKodu</td>
+                        <td class="text-end text-nowrap">@yolcu.Ucret.ToString("C2")</td>
+                        <td class="text-end text-nowrap small">@yolcu.SatisTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

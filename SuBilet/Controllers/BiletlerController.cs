@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,8 @@ namespace SuBilet.Controllers;
 [Authorize]
 public class BiletlerController : Controller
 {
+    private static readonly CultureInfo Turkce = new("tr-TR");
+
     private readonly AppDbContext _context;
     private readonly BiletIptalServisi _biletIptalServisi;
     private readonly BiletPdfServisi _biletPdfServisi;
@@ -91,35 +94,6 @@ public class BiletlerController : Controller
         return RedirectToAction(nameof(Index), new { sekme = basarili ? BiletGrubu.Iptal : BiletGrubu.Aktif });
     }
 
-    private string? KullaniciId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-    private IQueryable<BiletSatiri> KullanicininBiletleri()
-    {
-        var kullaniciId = KullaniciId();
-        return _context.Biletler
-            .AsNoTracking()
-            .Where(b => b.KullaniciId == kullaniciId)
-            .Select(b => new BiletSatiri
-            {
-                Id = b.Id,
-                OdemeId = b.OdemeId,
-                PnrKodu = b.PnrKodu,
-                KoltukNo = b.KoltukNo,
-                YolcuAd = b.YolcuAd,
-                YolcuSoyad = b.YolcuSoyad,
-                Cinsiyet = b.Cinsiyet,
-                Ucret = b.Ucret,
-                Durum = b.Durum,
-                SatisTarihi = b.SatisTarihi,
-                FirmaAdi = b.Sefer!.Firma!.Ad,
-                KalkisYeri = b.Sefer.KalkisSehir!.Ad,
-                VarisYeri = b.Sefer.VarisSehir!.Ad,
-                KalkisZamani = b.Sefer.KalkisZamani ?? DateTime.MinValue,
-                VarisZamani = b.Sefer.TahminiVarisZamani ?? b.Sefer.KalkisZamani ?? DateTime.MinValue,
-                SeferDurumu = b.Sefer.Durum
-            });
-    }
-
     // GET /Biletler/Sorgula — üye olmadan PNR + soyadı ile bilet sorgulama ekranı
     [HttpGet]
     [AllowAnonymous]
@@ -139,16 +113,62 @@ public class BiletlerController : Controller
             return View(model);
         }
 
-        var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
-        var arananPnr = model.PnrKodu.Trim().ToUpper(tr);
-        var arananSoyad = model.YolcuSoyad.Trim().ToUpper(tr);
-
-        model.PnrKodu = arananPnr;
         model.Sorgulandi = true;
+        model.Bilet = await PnrIleBulAsync(model.PnrKodu, model.YolcuSoyad);
+        return View(model);
+    }
 
-        var adayBilet = await _context.Biletler
+    // GET /Biletler/PdfIndir/5 (giriş yapan kullanıcının bileti)
+    // ya da /Biletler/PdfIndir?pnr=A7K9P2&soyad=ERDEM (üye olmadan)
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> PdfIndir(int? id, string? pnr, string? soyad)
+    {
+        BiletSatiri? bilet = null;
+        if (id.HasValue)
+        {
+            // Oturum düşmüşse giriş sayfasına yönlendirilir
+            if (User.Identity?.IsAuthenticated != true)
+            {
+                return Challenge();
+            }
+            bilet = await KullanicininBiletleri().FirstOrDefaultAsync(b => b.Id == id.Value);
+        }
+        else if (!string.IsNullOrWhiteSpace(pnr) && !string.IsNullOrWhiteSpace(soyad))
+        {
+            bilet = await PnrIleBulAsync(pnr, soyad);
+        }
+
+        if (bilet == null)
+        {
+            return NotFound();
+        }
+
+        return File(_biletPdfServisi.Olustur(bilet), "application/pdf", $"SuBilet_{bilet.PnrKodu}.pdf");
+    }
+
+    private string? KullaniciId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    private IQueryable<BiletSatiri> KullanicininBiletleri()
+    {
+        var kullaniciId = KullaniciId();
+        return BiletSatirlari(_context.Biletler.Where(b => b.KullaniciId == kullaniciId));
+    }
+
+    // Üye olmadan sorgulama: PNR ve yolcu soyadı birlikte eşleşmelidir.
+    // PNR bir koddur, harfleri Türkçe kurala göre büyütülmez; soyad ise i/İ ve ı/I farkı için tr-TR ile karşılaştırılır.
+    private async Task<BiletSatiri?> PnrIleBulAsync(string pnr, string soyad)
+    {
+        var pnrKodu = pnr.Trim().ToUpperInvariant();
+        var bilet = await BiletSatirlari(_context.Biletler.Where(b => b.PnrKodu == pnrKodu)).FirstOrDefaultAsync();
+        return bilet != null && BuyukHarf(bilet.YolcuSoyad) == BuyukHarf(soyad) ? bilet : null;
+    }
+
+    private static string BuyukHarf(string metin) => metin.Trim().ToUpper(Turkce);
+
+    private static IQueryable<BiletSatiri> BiletSatirlari(IQueryable<Bilet> biletler) =>
+        biletler
             .AsNoTracking()
-            .Where(b => b.PnrKodu == arananPnr)
             .Select(b => new BiletSatiri
             {
                 Id = b.Id,
@@ -167,73 +187,5 @@ public class BiletlerController : Controller
                 KalkisZamani = b.Sefer.KalkisZamani ?? DateTime.MinValue,
                 VarisZamani = b.Sefer.TahminiVarisZamani ?? b.Sefer.KalkisZamani ?? DateTime.MinValue,
                 SeferDurumu = b.Sefer.Durum
-            })
-            .FirstOrDefaultAsync();
-
-        // Türkçe büyük/küçük harf (i/İ, ı/I) uyumu için soyadı C# tarafında tr-TR ile karşılaştırılır
-        if (adayBilet != null && adayBilet.YolcuSoyad.Trim().ToUpper(tr) == arananSoyad)
-        {
-            model.Bilet = adayBilet;
-        }
-
-        return View(model);
-    }
-    // GET /Biletler/PdfIndir/5 veya /Biletler/PdfIndir?pnr=A7K9P2&soyad=ERDEM
-    [HttpGet]
-    [AllowAnonymous]
-    public async Task<IActionResult> PdfIndir(int? id, string? pnr, string? soyad)
-    {
-        BiletSatiri? bilet = null;
-
-        // 1) Giriş yapmış kullanıcı kendi biletini ID ile indiriyorsa:
-        if (id.HasValue && User.Identity?.IsAuthenticated == true)
-        {
-            bilet = await KullanicininBiletleri()
-                .FirstOrDefaultAsync(b => b.Id == id.Value);
-        }
-        // 2) Üye olmadan PNR + Soyadı ile indiriliyorsa:
-        else if (!string.IsNullOrWhiteSpace(pnr) && !string.IsNullOrWhiteSpace(soyad))
-        {
-            var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
-            var arananPnr = pnr.Trim().ToUpper(tr);
-            var arananSoyad = soyad.Trim().ToUpper(tr);
-
-            var aday = await _context.Biletler
-                .AsNoTracking()
-                .Where(b => b.PnrKodu == arananPnr)
-                .Select(b => new BiletSatiri
-                {
-                    Id = b.Id,
-                    OdemeId = b.OdemeId,
-                    PnrKodu = b.PnrKodu,
-                    KoltukNo = b.KoltukNo,
-                    YolcuAd = b.YolcuAd,
-                    YolcuSoyad = b.YolcuSoyad,
-                    Cinsiyet = b.Cinsiyet,
-                    Ucret = b.Ucret,
-                    Durum = b.Durum,
-                    SatisTarihi = b.SatisTarihi,
-                    FirmaAdi = b.Sefer!.Firma!.Ad,
-                    KalkisYeri = b.Sefer.KalkisSehir!.Ad,
-                    VarisYeri = b.Sefer.VarisSehir!.Ad,
-                    KalkisZamani = b.Sefer.KalkisZamani ?? DateTime.MinValue,
-                    VarisZamani = b.Sefer.TahminiVarisZamani ?? b.Sefer.KalkisZamani ?? DateTime.MinValue,
-                    SeferDurumu = b.Sefer.Durum
-                })
-                .FirstOrDefaultAsync();
-
-            if (aday != null && aday.YolcuSoyad.Trim().ToUpper(tr) == arananSoyad)
-            {
-                bilet = aday;
-            }
-        }
-
-        if (bilet == null)
-        {
-            return NotFound();
-        }
-
-        var pdfBytes = _biletPdfServisi.Olustur(bilet);
-        return File(pdfBytes, "application/pdf", $"SuBilet_{bilet.PnrKodu}.pdf");
-    }
+            });
 }

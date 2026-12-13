@@ -106,6 +106,8 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 
 `admin@subilet.com` ve 4. adımda verdiğiniz şifreyle giriş yapın. Yönetici hesabı Admin rolündedir; sağ üstteki menüden **Yönetim Paneli**'ne (ya da doğrudan http://localhost:5214/Admin adresine) girebilirsiniz. Kendi kendine üye olan kullanıcılar Yolcu rolündedir; yönetim paneline giremez.
 
+**Firma paneli:** Yönetim Paneli > Kullanıcılar sayfasında bir kullanıcıya firma seçip **Yetkili Yap** deyin. Kullanıcı yeniden giriş yapınca menüsünde **Firma Paneli** (http://localhost:5214/FirmaPaneli) görünür. Firma yetkilisi yalnızca kendi firmasının otobüs ve seferlerini yönetir, her seferin doluluğunu ve yolcu listesini görür. Satılmış bileti olan seferin otobüsü ve güzergâhı, yaklaşan seferinde bilet olan otobüsün koltuk düzeni değiştirilemez.
+
 ### Visual Studio ile (Windows)
 
 1. `SuBilet.slnx` dosyasını açın.
@@ -130,7 +132,7 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 | `relation "AspNetRoles" does not exist` | 5. adım (`dotnet ef database update`) yapılmamış. |
 | Yönetici girişi olmuyor | Yönetici şifresi ilk çalıştırmadan önce verilmemiş ya da kurallara uymuyor. Şifreyi verip uygulamayı yeniden başlatın. |
 
-Bilet almak için bir sefer seçip koltuk ve yolcu bilgilerini girin; ödeme sayfası simülasyondur, kartınızdan para çekilmez. Deneme kartı: `4111 1111 1111 1111`, son kullanma tarihi olarak bu ay ya da sonrası, CVV olarak herhangi 3 hane. Veritabanına kartın yalnızca son 4 hanesi yazılır. Ödemeden sonra bilet onay sayfasında her yolcunun PNR kodu görünür; satın alınan biletler kullanıcı menüsündeki **Biletlerim** sayfasında aktif, geçmiş ve iptal edilen olarak listelenir. Bilet, kalkıştan en geç 1 saat öncesine kadar Biletlerim'den iptal edilebilir; koltuk yeniden satışa açılır, ödemedeki biletlerin hepsi iptal edilince ödeme İade durumuna geçer.
+Bilet almak için bir sefer seçip koltuk ve yolcu bilgilerini girin; ödeme sayfası simülasyondur, kartınızdan para çekilmez. Deneme kartı: `4111 1111 1111 1111`, son kullanma tarihi olarak bu ay ya da sonrası, CVV olarak herhangi 3 hane. Veritabanına kartın yalnızca son 4 hanesi yazılır. Ödemeden sonra bilet onay sayfasında her yolcunun PNR kodu görünür; satın alınan biletler kullanıcı menüsündeki **Biletlerim** sayfasında aktif, geçmiş ve iptal edilen olarak listelenir. Bilet, kalkıştan en geç 1 saat öncesine kadar Biletlerim'den iptal edilebilir; koltuk yeniden satışa açılır, ödemedeki biletlerin hepsi iptal edilince ödeme İade durumuna geçer. Biletin QR kodlu PDF'i Biletlerim'den, onay sayfasından ya da üye olmadan **PNR Sorgula** sayfasından (PNR + yolcu soyadı) indirilir.
 
 Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet ef database update`.
 
@@ -141,13 +143,14 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
 ├── SuBilet.slnx                 # çözüm dosyası
 └── SuBilet/                     # ASP.NET Core MVC projesi
     ├── Areas/Admin/             # yönetim paneli (/Admin, yalnızca Admin rolü)
-    ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim), SeferlerApi, SehirlerApi, HesapApi, BiletlerApi (/api/...)
+    ├── Areas/FirmaPaneli/       # firma paneli (/FirmaPaneli, yalnızca firması atanmış Firma Yetkilisi)
+    ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş, profil), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim, PNR sorgulama, PDF), SeferlerApi, SehirlerApi, HesapApi, BiletlerApi (/api/...)
     ├── DTOs/                    # API'nin istek ve yanıt sınıfları
     ├── Data/                    # AppDbContext, seed verisi, Identity ayarları
     ├── Dogrulama/               # T.C. kimlik no, telefon, kart numarası (Luhn) ve son kullanma tarihi doğrulama attribute'ları
     ├── Migrations/              # EF Core migration'ları
     ├── Models/                  # varlıklar ve ViewModel'ler
-    ├── Servisler/               # sefer filtreleme ve sıralama, koltuk planı ve koltuk durumu, bilet satışı, JWT üretimi
+    ├── Servisler/               # sefer filtreleme ve sıralama, koltuk planı ve koltuk durumu, bilet satışı, iptali ve PDF'i, JWT üretimi
     ├── Views/
     └── wwwroot/                 # css, js, kütüphaneler
 ```
@@ -182,6 +185,6 @@ PR'ı başka bir üye gözden geçirip birleştirir. Birleştirmeden önce `main
 | 4 | Sefer arama ve sonuç listesi; firma/saat filtreleri ve sıralama; Web API (/api/seferler) + Swagger | Tamamlandı |
 | 5 | Koltuk durumu servisi, koltuk haritası, yolcu bilgileri formu; mobil için JWT, /api/hesap ve /api/sehirler | Tamamlandı |
 | 6 | Ödeme + bilet transaction'ı, simüle ödeme, PNR ve Biletlerim | Tamamlandı |
-| 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | – |
-| 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | – |
+| 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | Tamamlandı |
+| 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | Devam ediyor |
 | 9 | Testler, hata sayfaları, mobil kontrol, README tamamlama | – |

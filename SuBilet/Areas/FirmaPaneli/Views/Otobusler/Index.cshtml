@@ -1,0 +1,51 @@
+@model List<Otobus>
+@{
+    ViewData["Title"] = "Otobüslerim";
+    var simdi = DateTime.Now;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h6 mb-0">Otobüsler</h2>
+    <a asp-action="Ekle" class="btn btn-primary btn-sm">Yeni Otobüs</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="sb-kart text-center text-secondary py-4">Firmanıza kayıtlı otobüs yok. Sefer eklemek için önce otobüs ekleyin.</div>
+}
+else
+{
+    <div class="sb-tablo table-responsive">
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Plaka</th>
+                    <th>Koltuk Düzeni</th>
+                    <th>Koltuk</th>
+                    <th>Özellikler</th>
+                    <th>Yaklaşan Sefer</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var otobus in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold text-nowrap">@otobus.Plaka</td>
+                        <td>@otobus.KoltukDuzeni?.Ad()</td>
+                        <td>@otobus.KoltukSayisi</td>
+                        <td class="small">@(otobus.Ozellikler.Count == 0 ? "-" : string.Join(", ", otobus.Ozellikler))</td>
+                        <td>@otobus.Seferler.Count(s => s.Durum == SeferDurumu.Aktif && s.KalkisZamani > simdi)</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Duzenle" asp-route-id="@otobus.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            @if (otobus.Seferler.Count == 0)
+                            {
+                                <a asp-action="Sil" asp-route-id="@otobus.Id" class="btn btn-sm btn-outline-danger ms-1">Sil</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
