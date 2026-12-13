@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.DTOs;
@@ -7,10 +9,14 @@ using SuBilet.Servisler;
 
 namespace SuBilet.Controllers
 {
+    // Seferler. Okumak giriş gerektirmez. Eklemek, güncellemek ve silmek Admin'e ve Firma Yetkilisi'ne açıktır;
+    // Firma Yetkilisi yalnızca kendi firmasının seferlerini değiştirebilir (başka firmada 403).
     [Route("api/seferler")]
     [ApiController]
     public class SeferlerApiController : ControllerBase
     {
+        private const string SeferYonetenler = Roller.Admin + "," + Roller.FirmaYetkilisi;
+
         private readonly AppDbContext _context;
         private readonly KoltukDurumServisi _koltukDurumServisi;
 
@@ -104,9 +110,16 @@ namespace SuBilet.Controllers
         }
 
         [HttpPost]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = SeferYonetenler)]
+        [ProducesResponseType<SeferResponseDto>(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<SeferResponseDto>> CreateSefer([FromBody] SeferCreateDto dto)
         {
-            var hata = await SeferDogrulaAsync(dto);
+            if (!await FirmayiYonetebilirAsync(dto.FirmaId)) return FirmaYetkisiYok();
+
+            var hata = await SeferDogrulaAsync(dto, yeniSefer: true);
             if (hata != null) return BadRequest(new { message = hata });
 
             var sefer = new Sefer
@@ -115,8 +128,8 @@ namespace SuBilet.Controllers
                 OtobusId = dto.OtobusId,
                 KalkisSehirId = dto.KalkisSehirId,
                 VarisSehirId = dto.VarisSehirId,
-                KalkisZamani = dto.KalkisZamani,
-                TahminiVarisZamani = dto.TahminiVarisZamani,
+                KalkisZamani = YerelSaat(dto.KalkisZamani),
+                TahminiVarisZamani = YerelSaat(dto.TahminiVarisZamani),
                 Fiyat = dto.Fiyat,
                 Durum = dto.Durum
             };
@@ -132,22 +145,39 @@ namespace SuBilet.Controllers
             return CreatedAtAction(nameof(GetSefer), new { id = sefer.Id }, MapToResponseDto(sefer));
         }
 
+        // Aktif bileti olan seferin firması, otobüsü ve güzergâhı değiştirilemez: 409 (firma paneliyle aynı kural)
         [HttpPut("{id}")]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = SeferYonetenler)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> UpdateSefer(int id, [FromBody] SeferUpdateDto dto)
         {
             var sefer = await _context.Seferler.FindAsync(id);
             if (sefer == null)
                 return NotFound(new { message = $"{id} numaralı sefer bulunamadı." });
 
-            var hata = await SeferDogrulaAsync(dto);
+            // Yetkili ne başka firmanın seferini değiştirebilir ne de kendi seferini başka firmaya aktarabilir
+            if (!await FirmayiYonetebilirAsync(sefer.FirmaId) || !await FirmayiYonetebilirAsync(dto.FirmaId))
+                return FirmaYetkisiYok();
+
+            var hata = await SeferDogrulaAsync(dto, yeniSefer: false);
             if (hata != null) return BadRequest(new { message = hata });
+
+            bool guzergahDegisti = dto.FirmaId != sefer.FirmaId || dto.OtobusId != sefer.OtobusId ||
+                                   dto.KalkisSehirId != sefer.KalkisSehirId || dto.VarisSehirId != sefer.VarisSehirId;
+            if (guzergahDegisti && await _context.Biletler.AnyAsync(b => b.SeferId == id && b.Durum == BiletDurumu.Aktif))
+                return Conflict(new { message = "Satılmış bileti olan seferin firması, otobüsü ve güzergâhı değiştirilemez. Gerekirse seferi iptal edin." });
 
             sefer.FirmaId = dto.FirmaId;
             sefer.OtobusId = dto.OtobusId;
             sefer.KalkisSehirId = dto.KalkisSehirId;
             sefer.VarisSehirId = dto.VarisSehirId;
-            sefer.KalkisZamani = dto.KalkisZamani;
-            sefer.TahminiVarisZamani = dto.TahminiVarisZamani;
+            sefer.KalkisZamani = YerelSaat(dto.KalkisZamani);
+            sefer.TahminiVarisZamani = YerelSaat(dto.TahminiVarisZamani);
             sefer.Fiyat = dto.Fiyat;
             sefer.Durum = dto.Durum;
 
@@ -156,11 +186,19 @@ namespace SuBilet.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = SeferYonetenler)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> DeleteSefer(int id)
         {
             var sefer = await _context.Seferler.FindAsync(id);
             if (sefer == null)
                 return NotFound(new { message = $"{id} numaralı sefer bulunamadı." });
+
+            if (!await FirmayiYonetebilirAsync(sefer.FirmaId)) return FirmaYetkisiYok();
 
             bool biletVarMi = await _context.Biletler.AnyAsync(b => b.SeferId == id);
             if (biletVarMi)
@@ -173,16 +211,40 @@ namespace SuBilet.Controllers
             return NoContent();
         }
 
-        private async Task<string?> SeferDogrulaAsync(SeferCreateDto dto)
+        // Admin her firmayı yönetir. Yetkilinin firması token'dan değil, her istekte veritabanından okunur;
+        // yönetici yetkiyi kaldırınca erişim hemen kesilir.
+        private async Task<bool> FirmayiYonetebilirAsync(int? firmaId)
+        {
+            if (User.IsInRole(Roller.Admin)) return true;
+
+            var kullaniciId = User.FindFirst(TokenServisi.IdClaim)?.Value;
+            var yetkiliFirmaId = await _context.Users
+                .Where(u => u.Id == kullaniciId)
+                .Select(u => u.FirmaId)
+                .FirstOrDefaultAsync();
+            return yetkiliFirmaId != null && yetkiliFirmaId == firmaId;
+        }
+
+        private ObjectResult FirmaYetkisiYok() =>
+            StatusCode(StatusCodes.Status403Forbidden, new { message = "Yalnızca kendi firmanızın seferlerini yönetebilirsiniz." });
+
+        // Saatler saat dilimi olmadan, Türkiye saatiyle tutulur; istek "Z" ile (UTC) gelirse yerel saate çevrilir
+        private static DateTime YerelSaat(DateTime zaman) =>
+            DateTime.SpecifyKind(zaman.Kind == DateTimeKind.Utc ? zaman.ToLocalTime() : zaman, DateTimeKind.Unspecified);
+
+        private async Task<string?> SeferDogrulaAsync(SeferCreateDto dto, bool yeniSefer)
         {
             if (dto.KalkisSehirId == dto.VarisSehirId)
                 return "Kalkış ve varış şehirleri aynı olamaz.";
 
-            if (dto.TahminiVarisZamani <= dto.KalkisZamani)
+            if (YerelSaat(dto.TahminiVarisZamani) <= YerelSaat(dto.KalkisZamani))
                 return "Tahmini varış zamanı kalkış zamanından sonra olmalıdır.";
 
-            if (dto.KalkisZamani < DateTime.Now)
+            if (yeniSefer && YerelSaat(dto.KalkisZamani) < DateTime.Now)
                 return "Geçmiş bir tarihe sefer tanımlanamaz.";
+
+            if (await _context.Sehirler.CountAsync(s => s.Id == dto.KalkisSehirId || s.Id == dto.VarisSehirId) < 2)
+                return "Belirtilen kalkış ya da varış şehri bulunamadı.";
 
             bool firmaVarMi = await _context.Firmalar.AnyAsync(f => f.Id == dto.FirmaId);
             if (!firmaVarMi) return "Belirtilen firma bulunamadı.";
