@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.DTOs;
 using SuBilet.Models;
+using SuBilet.Servisler;
 
 namespace SuBilet.Controllers
 {
@@ -11,10 +12,12 @@ namespace SuBilet.Controllers
     public class SeferlerApiController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly KoltukDurumServisi _koltukDurumServisi;
 
-        public SeferlerApiController(AppDbContext context)
+        public SeferlerApiController(AppDbContext context, KoltukDurumServisi koltukDurumServisi)
         {
             _context = context;
+            _koltukDurumServisi = koltukDurumServisi;
         }
 
         // Filtresiz çağrı tüm seferleri döner (yönetim). Mobil arama kalkış/varış şehri ve tarih verir;
@@ -70,6 +73,34 @@ namespace SuBilet.Controllers
 
             var doluKoltuklar = await DoluKoltukSayilariAsync(new List<int> { id });
             return Ok(MapToResponseDto(sefer, doluKoltuklar.GetValueOrDefault(id)));
+        }
+
+        // GET /api/seferler/5/koltuklar — mobil koltuk haritası için otobüsün düzeni ve satılmış koltuklar.
+        // Cinsiyet yan koltuk kuralı için döner (1 erkek, 2 kadın); yolcunun kimliği dönmez.
+        [HttpGet("{id}/koltuklar")]
+        [ProducesResponseType<KoltukDurumuDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<KoltukDurumuDto>> GetKoltuklar(int id)
+        {
+            var sefer = await _context.Seferler
+                .AsNoTracking()
+                .Include(s => s.Otobus)
+                .FirstOrDefaultAsync(s => s.Id == id);
+
+            if (sefer?.Otobus?.KoltukDuzeni is not { } duzen || sefer.Otobus.KoltukSayisi is not { } koltukSayisi)
+                return NotFound(new { message = $"{id} numaralı sefer ya da otobüsü bulunamadı." });
+
+            var doluKoltuklar = await _koltukDurumServisi.DoluKoltuklariGetirAsync(id);
+
+            return Ok(new KoltukDurumuDto
+            {
+                KoltukDuzeni = (int)duzen,
+                KoltukSayisi = koltukSayisi,
+                DoluKoltuklar = doluKoltuklar
+                    .OrderBy(k => k.Key)
+                    .Select(k => new DoluKoltukDto { KoltukNo = k.Key, Cinsiyet = (int)k.Value })
+                    .ToList()
+            });
         }
 
         [HttpPost]
