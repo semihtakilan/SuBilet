@@ -44,6 +44,10 @@
                             <div class="text-sm-end">
                                 <div class="small text-secondary">PNR</div>
                                 <div class="sb-pnr">@bilet.PnrKodu</div>
+                                @if (bilet.Durum != BiletDurumu.Iptal)
+                                    {
+                                        <a asp-action="PdfIndir" asp-route-id="@bilet.Id" class="btn btn-outline-primary btn-sm mt-2">PDF İndir</a>
+                                    }
                             </div>
                         </li>
                     }

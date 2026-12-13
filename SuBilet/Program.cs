@@ -7,6 +7,7 @@ using SuBilet.Data;
 using SuBilet.Models;
 using SuBilet.Servisler;
 using System.Globalization;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,8 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddScoped<KoltukDurumServisi>();
 builder.Services.AddScoped<BiletSatisServisi>();
 builder.Services.AddScoped<BiletIptalServisi>();
+QuestPDF.Settings.License = LicenseType.Community;
+builder.Services.AddScoped<BiletPdfServisi>();
 
 // Bağlantı dizesi depoda değil, User Secrets'ta tutulur (README > Kurulum).
 var baglantiDizesi = builder.Configuration.GetConnectionString("SuBiletDb")
