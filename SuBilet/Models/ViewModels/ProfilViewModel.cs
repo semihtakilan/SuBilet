@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using SuBilet.Dogrulama;
 
 namespace SuBilet.Models.ViewModels;
 
@@ -8,27 +9,28 @@ public class ProfilViewModel
     public SifreDegistirFormu Sifre { get; set; } = new();
 }
 
+// Kurallar kayıt formuyla (KayitViewModel) aynıdır
 public class ProfilBilgiFormu
 {
     [Required(ErrorMessage = "Ad zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, MinimumLength = 2, ErrorMessage = "Ad 2-50 karakter olmalıdır.")]
     [Display(Name = "Ad")]
     public string Ad { get; set; } = "";
 
     [Required(ErrorMessage = "Soyad zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, MinimumLength = 2, ErrorMessage = "Soyad 2-50 karakter olmalıdır.")]
     [Display(Name = "Soyad")]
     public string Soyad { get; set; } = "";
 
     [Required(ErrorMessage = "E-posta zorunludur.")]
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi girin.")]
+    [StringLength(100)]
     [Display(Name = "E-posta")]
     public string Eposta { get; set; } = "";
 
-    [Required(ErrorMessage = "Telefon numarası zorunludur.")]
-    [Phone(ErrorMessage = "Geçerli bir telefon numarası girin.")]
-    [StringLength(20)]
-    [Display(Name = "Telefon")]
+    [Required(ErrorMessage = "Cep telefonu zorunludur.")]
+    [TelefonNo(SadeceCep = true, ErrorMessage = "Geçerli bir cep telefonu girin (05XX XXX XX XX).")]
+    [Display(Name = "Cep Telefonu")]
     public string Telefon { get; set; } = "";
 }
 
