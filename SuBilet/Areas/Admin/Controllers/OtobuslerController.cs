@@ -21,7 +21,7 @@ public class OtobuslerController : AdminControllerBase
     {
         var otobusler = await _context.Otobusler
             .Include(o => o.Firma)
-            .OrderBy(o => o.Firma.Ad)
+            .OrderBy(o => o.Firma!.Ad)
             .ThenBy(o => o.Plaka)
             .ToListAsync();
 
