@@ -190,6 +190,24 @@ a.sb-sayac:hover {
   color: var(--bs-secondary-color);
 }
 
+/* Rapor sayfası: grafik kartları. Chart.js'in boyutlanabilmesi için grafik kutusunun yüksekliği sabittir */
+.sb-rapor-kart {
+  height: 100%;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #e3e7ee;
+  border-radius: .75rem;
+}
+
+details.sb-rapor-kart {
+  height: auto;
+}
+
+.sb-grafik {
+  position: relative;
+  height: 240px;
+}
+
 .sb-tablo {
   background: #fff;
   border-radius: .75rem;

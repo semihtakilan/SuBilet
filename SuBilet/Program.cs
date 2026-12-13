@@ -27,6 +27,7 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddScoped<KoltukDurumServisi>();
 builder.Services.AddScoped<BiletSatisServisi>();
 builder.Services.AddScoped<BiletIptalServisi>();
+builder.Services.AddScoped<RaporServisi>();
 QuestPDF.Settings.License = LicenseType.Community;
 builder.Services.AddScoped<BiletPdfServisi>();
 

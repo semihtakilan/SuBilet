@@ -19,7 +19,8 @@ BLM4581 Ağ Tabanlı Teknolojiler ve Uygulamaları dersi dönem projesi (2026–
 - ASP.NET Core Identity (giriş, roller)
 - Bootstrap 5, jQuery Validation Unobtrusive
 - Swashbuckle (Swagger UI)
-- Chart.js, QuestPDF + QRCoder (ilerleyen haftalarda)
+- Chart.js (yönetici raporları)
+- QuestPDF + QRCoder (PDF ve QR kodlu bilet)
 
 ## Kurulum (sıfırdan)
 
@@ -154,6 +155,10 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
     ├── Views/
     └── wwwroot/                 # css, js, kütüphaneler
 ```
+
+### Raporlar
+
+Yönetim panelindeki **Raporlar** sayfası seçilen tarih aralığında (en fazla 92 gün) günlük satışı, ciroyu, en çok satılan güzergâhları ve firmalara göre doluluğu grafiklerle gösterir. Satış ve ciro biletin satış tarihine, doluluk seferin kalkış tarihine göredir.
 
 ### Yönetim paneline yeni sayfa eklemek
 

@@ -1,0 +1,186 @@
+@model RaporViewModel
+@{
+    ViewData["Title"] = "Raporlar";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var hazirAraliklar = new[]
+    {
+        (Ad: "Son 7 gün", Ilk: bugun.AddDays(-6), Son: bugun),
+        (Ad: "Son 30 gün", Ilk: bugun.AddDays(-29), Son: bugun),
+        (Ad: "Son 90 gün", Ilk: bugun.AddDays(-89), Son: bugun),
+        (Ad: "Bu ay", Ilk: new DateOnly(bugun.Year, bugun.Month, 1),
+            Son: new DateOnly(bugun.Year, bugun.Month, 1).AddMonths(1).AddDays(-1))
+    };
+    var araliktaSatisVar = Model.SatilanBilet > 0;
+
+    // Grafiklerin verisi; rapor-grafik.js okur
+    var grafikVerisi = new
+    {
+        gunler = Model.GunlukSatislar.Select(g => new { etiket = g.Gun.ToString("d MMM"), uzun = g.Gun.ToString("d MMMM yyyy dddd"), bilet = g.BiletSayisi, ciro = g.Ciro }),
+        guzergahlar = Model.Guzergahlar.Select(g => new { ad = g.Ad, bilet = g.BiletSayisi, ciro = g.Ciro }),
+        firmalar = Model.FirmaDoluluklari.Select(f => new { ad = f.FirmaAdi, yuzde = f.Yuzde, dolu = f.DoluKoltuk, koltuk = f.KoltukSayisi, sefer = f.SeferSayisi })
+    };
+}
+
+@if (ViewData["RaporHatasi"] is string hata)
+{
+    <div class="alert alert-warning" role="alert">@hata</div>
+}
+
+<form asp-action="Index" method="get" class="d-flex flex-wrap gap-2 align-items-end mb-2">
+    <div>
+        <label for="baslangic" class="form-label small mb-1">Başlangıç</label>
+        <input type="date" id="baslangic" name="baslangic" class="form-control" value="@Model.Baslangic.ToString("yyyy-MM-dd")" required />
+    </div>
+    <div>
+        <label for="bitis" class="form-label small mb-1">Bitiş</label>
+        <input type="date" id="bitis" name="bitis" class="form-control" value="@Model.Bitis.ToString("yyyy-MM-dd")" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Göster</button>
+</form>
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var aralik in hazirAraliklar)
+    {
+        var secili = aralik.Ilk == Model.Baslangic && aralik.Son == Model.Bitis;
+        <a class="btn btn-sm @(secili ? "btn-secondary" : "btn-outline-secondary")" aria-current="@(secili ? "true" : null)"
+           asp-action="Index" asp-route-baslangic="@aralik.Ilk.ToString("yyyy-MM-dd")" asp-route-bitis="@aralik.Son.ToString("yyyy-MM-dd")">@aralik.Ad</a>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.SatilanBilet.ToString("N0")</span>
+            <span class="sb-sayac-ad">Satılan bilet</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.Ciro.ToString("C0")</span>
+            <span class="sb-sayac-ad">Ciro (iptaller hariç)</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">@Model.IptalEdilenBilet.ToString("N0")</span>
+            <span class="sb-sayac-ad">İptal edilen bilet (@Model.IadeTutari.ToString("C0") iade)</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sb-sayac">
+            <span class="sb-sayac-deger">%@Model.DolulukYuzdesi.ToString("0.#")</span>
+            <span class="sb-sayac-ad">Doluluk (@Model.SeferSayisi sefer)</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <section class="sb-rapor-kart">
+            <h2 class="h6 mb-1">Günlük satılan bilet</h2>
+            <p class="small text-secondary mb-3">Satış tarihine göre, iptal edilenler hariç</p>
+            @if (araliktaSatisVar)
+            {
+                <div class="sb-grafik"><canvas id="grafikBilet" role="img" aria-label="Günlük satılan bilet sayısı sütun grafiği; değerler sayfanın altındaki tabloda"></canvas></div>
+            }
+            else
+            {
+                <p class="text-secondary text-center py-5 mb-0">Bu aralıkta satış yok.</p>
+            }
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="sb-rapor-kart">
+            <h2 class="h6 mb-1">Günlük ciro</h2>
+            <p class="small text-secondary mb-3">TL, satış tarihine göre, iptal edilenler hariç</p>
+            @if (araliktaSatisVar)
+            {
+                <div class="sb-grafik"><canvas id="grafikCiro" role="img" aria-label="Günlük ciro çizgi grafiği; değerler sayfanın altındaki tabloda"></canvas></div>
+            }
+            else
+            {
+                <p class="text-secondary text-center py-5 mb-0">Bu aralıkta satış yok.</p>
+            }
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="sb-rapor-kart">
+            <h2 class="h6 mb-1">En çok satılan güzergâhlar</h2>
+            <p class="small text-secondary mb-3">Satılan bilet sayısı, ilk @SuBilet.Servisler.RaporServisi.EnFazlaGuzergah</p>
+            @if (araliktaSatisVar)
+            {
+                <div class="sb-grafik" style="height: @(Model.Guzergahlar.Count * 36 + 40)px"><canvas id="grafikGuzergah" role="img" aria-label="En çok satılan güzergâhlar çubuk grafiği; değerler aşağıdaki tabloda"></canvas></div>
+                <details class="mt-3">
+                    <summary class="small">Tablo olarak göster</summary>
+                    <div class="table-responsive mt-2">
+                        <table class="table table-sm small mb-0">
+                            <thead><tr><th>Güzergâh</th><th class="text-end">Bilet</th><th class="text-end">Ciro</th></tr></thead>
+                            <tbody>
+                                @foreach (var satir in Model.Guzergahlar)
+                                {
+                                    <tr><td>@satir.Ad</td><td class="text-end">@satir.BiletSayisi</td><td class="text-end">@satir.Ciro.ToString("C2")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            }
+            else
+            {
+                <p class="text-secondary text-center py-5 mb-0">Bu aralıkta satış yok.</p>
+            }
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="sb-rapor-kart">
+            <h2 class="h6 mb-1">Firmalara göre doluluk</h2>
+            <p class="small text-secondary mb-3">Kalkışı bu aralıkta olan seferlerde satılan koltuk oranı (%), iptal edilen seferler hariç</p>
+            @if (Model.FirmaDoluluklari.Count > 0)
+            {
+                <div class="sb-grafik" style="height: @(Model.FirmaDoluluklari.Count * 36 + 40)px"><canvas id="grafikDoluluk" role="img" aria-label="Firmalara göre doluluk oranı çubuk grafiği; değerler aşağıdaki tabloda"></canvas></div>
+                <details class="mt-3">
+                    <summary class="small">Tablo olarak göster</summary>
+                    <div class="table-responsive mt-2">
+                        <table class="table table-sm small mb-0">
+                            <thead><tr><th>Firma</th><th class="text-end">Sefer</th><th class="text-end">Satılan / toplam koltuk</th><th class="text-end">Doluluk</th></tr></thead>
+                            <tbody>
+                                @foreach (var satir in Model.FirmaDoluluklari)
+                                {
+                                    <tr><td>@satir.FirmaAdi</td><td class="text-end">@satir.SeferSayisi</td><td class="text-end">@satir.DoluKoltuk / @satir.KoltukSayisi</td><td class="text-end">%@satir.Yuzde.ToString("0.#")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            }
+            else
+            {
+                <p class="text-secondary text-center py-5 mb-0">Bu aralıkta kalkan sefer yok.</p>
+            }
+        </section>
+    </div>
+</div>
+
+@if (araliktaSatisVar)
+{
+    <details class="sb-rapor-kart mt-3">
+        <summary class="small">Günlük satışlar tablosu</summary>
+        <div class="table-responsive mt-2">
+            <table class="table table-sm small mb-0">
+                <thead><tr><th>Gün</th><th class="text-end">Bilet</th><th class="text-end">Ciro</th></tr></thead>
+                <tbody>
+                    @foreach (var satir in Model.GunlukSatislar.Where(g => g.BiletSayisi > 0))
+                    {
+                        <tr><td>@satir.Gun.ToString("d MMMM yyyy dddd")</td><td class="text-end">@satir.BiletSayisi</td><td class="text-end">@satir.Ciro.ToString("C2")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-secondary mb-0 mt-2">Satış olmayan günler gösterilmez.</p>
+    </details>
+}
+
+@section Scripts {
+    <script type="application/json" id="raporVerisi">@Json.Serialize(grafikVerisi)</script>
+    <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+    <script src="~/js/rapor-grafik.js" asp-append-version="true"></script>
+}
