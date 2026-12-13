@@ -19,7 +19,8 @@ BLM4581 Ağ Tabanlı Teknolojiler ve Uygulamaları dersi dönem projesi (2026–
 - ASP.NET Core Identity (giriş, roller)
 - Bootstrap 5, jQuery Validation Unobtrusive
 - Swashbuckle (Swagger UI)
-- Chart.js, QuestPDF + QRCoder (ilerleyen haftalarda)
+- Chart.js (yönetici raporları)
+- QuestPDF + QRCoder (PDF ve QR kodlu bilet)
 
 ## Kurulum (sıfırdan)
 
@@ -105,6 +106,8 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 ### 7. Giriş yapın
 
 `admin@subilet.com` ve 4. adımda verdiğiniz şifreyle giriş yapın. Yönetici hesabı Admin rolündedir; sağ üstteki menüden **Yönetim Paneli**'ne (ya da doğrudan http://localhost:5214/Admin adresine) girebilirsiniz. Kendi kendine üye olan kullanıcılar Yolcu rolündedir; yönetim paneline giremez.
+
+Paneldeki **Raporlar** sayfası seçilen tarih aralığında (en fazla 92 gün) günlük satışı, ciroyu, en çok satılan güzergâhları ve firmalara göre doluluğu grafiklerle gösterir. Satış ve ciro biletin satış tarihine, doluluk seferin kalkış tarihine göredir.
 
 ### Visual Studio ile (Windows)
 
