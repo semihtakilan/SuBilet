@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h2 class="h4 mb-1">Kullanıcı Listesi & Rol Yönetimi</h2>
-        <p class="text-muted small mb-0">Sisteme kayıtlı kullanıcıları listeleyin ve yönetici yetkilerini yönetin.</p>
+        <p class="text-muted small mb-0">Sisteme kayıtlı kullanıcıları listeleyin, yönetici ve firma yetkilisi yetkilerini yönetin.</p>
     </div>
 </div>
 
@@ -20,6 +20,7 @@
                         <th>E-Posta</th>
                         <th>Telefon</th>
                         <th>Mevcut Roller</th>
+                        <th>Firma Yetkisi</th>
                         <th class ="text-end pe-3">İşlemler</th>
                     </tr>
                 </thead>
@@ -41,8 +42,34 @@
                                         }
                                         else
                                         {
-                                            <span class="badge bg-secondary me-1">@rol</span>
+                                            <span class="badge bg-secondary me-1">@Roller.GorunenAd(rol)</span>
                                         }
+                                    }
+                                </td>
+                                <td>
+                                    @if (user.FirmaYetkilisiMi && user.FirmaAdi != null)
+                                    {
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="fw-semibold">@user.FirmaAdi</span>
+                                            <form asp-action="FirmaYetkisiniKaldir" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@user.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('@user.AdSoyad kullanıcısının @user.FirmaAdi yetkisi kaldırılsın mı?');">
+                                                    Kaldır
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="FirmaYetkilisiYap" method="post" class="d-flex gap-2">
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <select name="firmaId" asp-items="ViewBag.Firmalar" class="form-select form-select-sm" style="min-width: 10rem"
+                                                    aria-label="@user.AdSoyad için firma" required>
+                                                <option value="">Firma seçin</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Yetkili Yap</button>
+                                        </form>
                                     }
                                 </td>
                                 <td class="text-end pe-3">

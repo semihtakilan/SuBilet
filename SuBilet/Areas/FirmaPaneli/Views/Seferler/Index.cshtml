@@ -1,0 +1,60 @@
+@model FirmaSeferListesiViewModel
+@{
+    ViewData["Title"] = "Seferlerim";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <ul class="nav nav-tabs">
+        <li class="nav-item"><a class="nav-link @(Model.Gecmis ? "" : "active")" asp-action="Index">Yaklaşan</a></li>
+        <li class="nav-item"><a class="nav-link @(Model.Gecmis ? "active" : "")" asp-action="Index" asp-route-gecmis="true">Geçmiş</a></li>
+    </ul>
+    <a asp-action="Ekle" class="btn btn-primary btn-sm">Yeni Sefer</a>
+</div>
+
+@if (Model.Seferler.Count == 0)
+{
+    <div class="sb-kart text-center text-secondary py-4">@(Model.Gecmis ? "Geçmiş seferiniz yok." : "Yaklaşan seferiniz yok.")</div>
+}
+else
+{
+    <div class="sb-tablo table-responsive">
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Güzergâh</th>
+                    <th>Kalkış</th>
+                    <th>Otobüs</th>
+                    <th>Fiyat</th>
+                    <th>Durum</th>
+                    <th style="min-width: 9rem">Doluluk</th>
+                    <th class="text-end">Ciro</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sefer in Model.Seferler)
+                {
+                    <tr>
+                        <td class="fw-semibold text-nowrap">@sefer.KalkisYeri &rarr; @sefer.VarisYeri</td>
+                        <td class="text-nowrap">@sefer.KalkisZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td class="text-nowrap">@sefer.Plaka</td>
+                        <td class="text-nowrap">@sefer.Fiyat.ToString("C2")</td>
+                        <td>
+                            <span class="badge @(sefer.Durum == SeferDurumu.Iptal ? "text-bg-danger" : sefer.Durum == SeferDurumu.Aktif ? "text-bg-success" : "text-bg-secondary")">@sefer.Durum.Ad()</span>
+                        </td>
+                        <td><partial name="_Doluluk" model="sefer" /></td>
+                        <td class="text-end text-nowrap">@sefer.Ciro.ToString("C2")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Yolcular" asp-route-id="@sefer.Id" class="btn btn-sm btn-outline-primary">Yolcular</a>
+                            <a asp-action="Duzenle" asp-route-id="@sefer.Id" class="btn btn-sm btn-outline-secondary ms-1">Düzenle</a>
+                            @if (!sefer.BiletVarMi)
+                            {
+                                <a asp-action="Sil" asp-route-id="@sefer.Id" class="btn btn-sm btn-outline-danger ms-1">Sil</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
