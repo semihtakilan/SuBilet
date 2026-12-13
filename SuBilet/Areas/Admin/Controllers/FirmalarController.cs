@@ -1,19 +1,15 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.Models;
 using SuBilet.Models.ViewModels;
+using SuBilet.Servisler;
 
 namespace SuBilet.Areas.Admin.Controllers;
 
 // Firma CRUD: /Admin/Firmalar
 public class FirmalarController : AdminControllerBase
 {
-    // Türkçe kurallarla, büyük/küçük harf duyarsız karşılaştırma. Listede Ç, Ş, İ gibi harfler
-    // alfabedeki yerine gelir; ad kontrolünde "metro turizm" ile "Metro Turizm" aynı sayılır.
-    private static readonly StringComparer Turkce = StringComparer.Create(new CultureInfo("tr-TR"), ignoreCase: true);
-
     private readonly AppDbContext _context;
 
     public FirmalarController(AppDbContext context)
@@ -27,7 +23,7 @@ public class FirmalarController : AdminControllerBase
                 .AsNoTracking()
                 .Select(f => new FirmaSatiri(f, f.Otobusler.Count, f.Seferler.Count, f.Kullanicilar.Count))
                 .ToListAsync())
-            .OrderBy(s => s.Firma.Ad, Turkce)
+            .OrderBy(s => s.Firma.Ad, TurkceMetin.BuyukKucukDuyarsiz)
             .ToList();
         return View(firmalar);
     }
@@ -172,7 +168,7 @@ public class FirmalarController : AdminControllerBase
     private async Task AdKontrolEtAsync(string ad, int id)
     {
         var digerAdlar = await _context.Firmalar.Where(f => f.Id != id).Select(f => f.Ad).ToListAsync();
-        if (digerAdlar.Contains(ad, Turkce))
+        if (digerAdlar.Contains(ad, TurkceMetin.BuyukKucukDuyarsiz))
         {
             ModelState.AddModelError(nameof(Firma.Ad), "Bu adla kayıtlı bir firma zaten var.");
         }

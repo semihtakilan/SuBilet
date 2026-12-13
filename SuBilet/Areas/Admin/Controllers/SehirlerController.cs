@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.Models;
+using SuBilet.Servisler;
 
 namespace SuBilet.Areas.Admin.Controllers;
 
@@ -31,8 +32,8 @@ public class SehirlerController : AdminControllerBase
             }
             else
             {
-                var aranan = Sadelestir(arama);
-                sehirler = sehirler.Where(s => Sadelestir(s.Ad).Contains(aranan)).ToList();
+                var aranan = TurkceMetin.Sadelestir(arama);
+                sehirler = sehirler.Where(s => TurkceMetin.Sadelestir(s.Ad).Contains(aranan)).ToList();
             }
         }
 
@@ -153,8 +154,8 @@ public class SehirlerController : AdminControllerBase
     {
         var digerSehirler = await _context.Sehirler.Where(s => s.Id != id).ToListAsync();
 
-        var ad = Sadelestir(sehir.Ad);
-        if (digerSehirler.Any(s => Sadelestir(s.Ad) == ad))
+        var ad = TurkceMetin.Sadelestir(sehir.Ad);
+        if (digerSehirler.Any(s => TurkceMetin.Sadelestir(s.Ad) == ad))
         {
             ModelState.AddModelError(nameof(Sehir.Ad), "Bu şehir zaten kayıtlı.");
         }
@@ -171,21 +172,5 @@ public class SehirlerController : AdminControllerBase
     {
         var kullanilan = await _context.Sehirler.Select(s => s.PlakaKodu).ToListAsync();
         ViewData["BosPlakaKodlari"] = Enumerable.Range(1, 81).Where(p => !kullanilan.Contains(p)).ToList();
-    }
-
-    // Aramada büyük/küçük harf ve Türkçe karakter farkı gözetilmez:
-    // "IZMIR", "izmir" ve "İzmir" aynı; "usak" Uşak'ı, "cankiri" Çankırı'yı bulur.
-    private static string Sadelestir(string metin)
-    {
-        return string.Concat(metin.Select(harf => harf switch
-        {
-            'ç' or 'Ç' => 'c',
-            'ğ' or 'Ğ' => 'g',
-            'ı' or 'I' or 'İ' => 'i',
-            'ö' or 'Ö' => 'o',
-            'ş' or 'Ş' => 's',
-            'ü' or 'Ü' => 'u',
-            _ => char.ToLowerInvariant(harf)
-        }));
     }
 }
