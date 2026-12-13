@@ -107,8 +107,6 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 
 `admin@subilet.com` ve 4. adımda verdiğiniz şifreyle giriş yapın. Yönetici hesabı Admin rolündedir; sağ üstteki menüden **Yönetim Paneli**'ne (ya da doğrudan http://localhost:5214/Admin adresine) girebilirsiniz. Kendi kendine üye olan kullanıcılar Yolcu rolündedir; yönetim paneline giremez.
 
-Paneldeki **Raporlar** sayfası seçilen tarih aralığında (en fazla 92 gün) günlük satışı, ciroyu, en çok satılan güzergâhları ve firmalara göre doluluğu grafiklerle gösterir. Satış ve ciro biletin satış tarihine, doluluk seferin kalkış tarihine göredir.
-
 ### Visual Studio ile (Windows)
 
 1. `SuBilet.slnx` dosyasını açın.
@@ -154,6 +152,10 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
     ├── Views/
     └── wwwroot/                 # css, js, kütüphaneler
 ```
+
+### Raporlar
+
+Yönetim panelindeki **Raporlar** sayfası seçilen tarih aralığında (en fazla 92 gün) günlük satışı, ciroyu, en çok satılan güzergâhları ve firmalara göre doluluğu grafiklerle gösterir. Satış ve ciro biletin satış tarihine, doluluk seferin kalkış tarihine göredir.
 
 ### Yönetim paneline yeni sayfa eklemek
 
