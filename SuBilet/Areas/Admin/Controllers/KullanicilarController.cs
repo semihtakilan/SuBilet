@@ -12,11 +12,14 @@ public class KullanicilarController : AdminControllerBase
 {
     private readonly UserManager<Kullanici> _userManager;
     private readonly AppDbContext _context;
+    private readonly ILogger<KullanicilarController> _gunluk;
 
-    public KullanicilarController(UserManager<Kullanici> userManager, AppDbContext context)
+    public KullanicilarController(UserManager<Kullanici> userManager, AppDbContext context,
+        ILogger<KullanicilarController> gunluk)
     {
         _userManager = userManager;
         _context = context;
+        _gunluk = gunluk;
     }
 
     // GET: Admin/Kullanicilar
@@ -72,11 +75,13 @@ public class KullanicilarController : AdminControllerBase
         if (adminMi)
         {
             await _userManager.RemoveFromRoleAsync(kullanici, "Admin");
+            _gunluk.LogInformation("Admin rolü alındı: {Eposta} ({Yapan} tarafından)", kullanici.Email, User.Identity?.Name);
             TempData["Mesaj"] = $"{kullanici.Ad} {kullanici.Soyad} kullanıcısından Admin rolü alındı.";
         }
         else
         {
             await _userManager.AddToRoleAsync(kullanici, "Admin");
+            _gunluk.LogInformation("Admin rolü verildi: {Eposta} ({Yapan} tarafından)", kullanici.Email, User.Identity?.Name);
             TempData["Mesaj"] = $"{kullanici.Ad} {kullanici.Soyad} kullanıcısına Admin rolü verildi.";
         }
 
@@ -106,6 +111,8 @@ public class KullanicilarController : AdminControllerBase
             await _userManager.AddToRoleAsync(kullanici, Roller.FirmaYetkilisi);
         }
 
+        _gunluk.LogInformation("Firma yetkilisi atandı: {Eposta} → {Firma} ({Yapan} tarafından)",
+            kullanici.Email, firma.Ad, User.Identity?.Name);
         TempData["Mesaj"] = $"{kullanici.AdSoyad}, {firma.Ad} firmasının yetkilisi yapıldı. " +
                             "Firma paneli, kullanıcı bir sonraki girişinde menüsünde görünür.";
         return RedirectToAction(nameof(Index));
@@ -123,6 +130,7 @@ public class KullanicilarController : AdminControllerBase
         kullanici.FirmaId = null;
         await _userManager.UpdateAsync(kullanici);
         await _userManager.RemoveFromRoleAsync(kullanici, Roller.FirmaYetkilisi);
+        _gunluk.LogInformation("Firma yetkisi kaldırıldı: {Eposta} ({Yapan} tarafından)", kullanici.Email, User.Identity?.Name);
 
         TempData["Mesaj"] = $"{kullanici.AdSoyad} kullanıcısının firma yetkisi kaldırıldı.";
         return RedirectToAction(nameof(Index));

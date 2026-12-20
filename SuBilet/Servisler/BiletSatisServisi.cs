@@ -25,11 +25,14 @@ public class BiletSatisServisi
 
     private readonly AppDbContext _context;
     private readonly KoltukDurumServisi _koltukDurumServisi;
+    private readonly ILogger<BiletSatisServisi> _gunluk;
 
-    public BiletSatisServisi(AppDbContext context, KoltukDurumServisi koltukDurumServisi)
+    public BiletSatisServisi(
+        AppDbContext context, KoltukDurumServisi koltukDurumServisi, ILogger<BiletSatisServisi> gunluk)
     {
         _context = context;
         _koltukDurumServisi = koltukDurumServisi;
+        _gunluk = gunluk;
     }
 
     // Kart bilgilerinden yalnızca son 4 hane gelir ve saklanır
@@ -47,6 +50,15 @@ public class BiletSatisServisi
                 if (sonuc.Basarili)
                 {
                     await transaction.CommitAsync();
+                    _gunluk.LogInformation(
+                        "Bilet satıldı: ödeme {OdemeId}, sefer {SeferId}, koltuk {Koltuklar}, {Tutar} TL, kullanıcı {KullaniciId}",
+                        sonuc.Odeme!.Id, seferId, string.Join(",", yolcular.Select(y => y.KoltukNo)),
+                        sonuc.Odeme.ToplamTutar, kullaniciId);
+                }
+                else
+                {
+                    _gunluk.LogWarning("Satış yapılmadı: sefer {SeferId}, kullanıcı {KullaniciId}: {Sebep}",
+                        seferId, kullaniciId, sonuc.Hata);
                 }
 
                 // Başarısızsa transaction commit edilmeden kapanır, yani geri alınır
@@ -54,6 +66,9 @@ public class BiletSatisServisi
             }
             catch (DbUpdateException ex) when (BenzersizlikIhlali(ex) == KoltukIndeksi)
             {
+                // Aynı koltuk aynı anda iki kez satılmaya çalışıldı; indeks ikincisini durdurdu
+                _gunluk.LogWarning("Eşzamanlı satışta koltuk çakıştı: sefer {SeferId}, kullanıcı {KullaniciId}",
+                    seferId, kullaniciId);
                 return new SatisSonucu(null, "Seçtiğiniz koltuklardan biri az önce satıldı. Lütfen başka bir koltuk seçin.");
             }
             catch (DbUpdateException ex) when (BenzersizlikIhlali(ex) == PnrIndeksi && deneme < EnFazlaDeneme)

@@ -16,10 +16,12 @@ public class BiletIptalServisi
     public static readonly TimeSpan EnGecIptalSuresi = TimeSpan.FromHours(1);
 
     private readonly AppDbContext _context;
+    private readonly ILogger<BiletIptalServisi> _gunluk;
 
-    public BiletIptalServisi(AppDbContext context)
+    public BiletIptalServisi(AppDbContext context, ILogger<BiletIptalServisi> gunluk)
     {
         _context = context;
+        _gunluk = gunluk;
     }
 
     public static bool IptalEdilebilir(BiletDurumu durum, SeferDurumu seferDurumu, DateTime kalkisZamani, DateTime simdi) =>
@@ -69,6 +71,10 @@ public class BiletIptalServisi
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+
+        _gunluk.LogInformation(
+            "Bilet iptal edildi: bilet {BiletId} ({Pnr}), sefer {SeferId}, {Ucret} TL iade, ödeme {OdemeId} {OdemeDurumu}, kullanıcı {KullaniciId}",
+            bilet.Id, bilet.PnrKodu, bilet.SeferId, bilet.Ucret, bilet.OdemeId, bilet.Odeme.Durum, kullaniciId);
 
         return (true, $"{bilet.PnrKodu} PNR kodlu bilet iptal edildi. {bilet.Ucret:C2} kartınıza (**** {bilet.Odeme.KartSonDortHane}) iade edilecek.");
     }

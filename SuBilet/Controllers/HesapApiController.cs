@@ -16,13 +16,15 @@ namespace SuBilet.Controllers
         private readonly UserManager<Kullanici> _kullaniciYoneticisi;
         private readonly SignInManager<Kullanici> _girisYoneticisi;
         private readonly TokenServisi _tokenServisi;
+        private readonly ILogger<HesapApiController> _gunluk;
 
         public HesapApiController(UserManager<Kullanici> kullaniciYoneticisi,
-            SignInManager<Kullanici> girisYoneticisi, TokenServisi tokenServisi)
+            SignInManager<Kullanici> girisYoneticisi, TokenServisi tokenServisi, ILogger<HesapApiController> gunluk)
         {
             _kullaniciYoneticisi = kullaniciYoneticisi;
             _girisYoneticisi = girisYoneticisi;
             _tokenServisi = tokenServisi;
+            _gunluk = gunluk;
         }
 
         [HttpPost("kayit")]
@@ -54,6 +56,7 @@ namespace SuBilet.Controllers
 
             // Kendi kendine kayıt olan herkes yolcudur (web ile aynı)
             await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Yolcu);
+            _gunluk.LogInformation("Yeni yolcu kaydı (mobil): {Eposta}, kullanıcı {KullaniciId}", kullanici.Email, kullanici.Id);
 
             var yanit = await TokenYanitiOlusturAsync(kullanici);
             return CreatedAtAction(nameof(Ben), yanit);
@@ -68,18 +71,28 @@ namespace SuBilet.Controllers
         {
             var kullanici = await _kullaniciYoneticisi.FindByEmailAsync(dto.Eposta.Trim());
             if (kullanici == null)
+            {
+                _gunluk.LogWarning("Hatalı giriş denemesi (mobil): {Eposta}", dto.Eposta.Trim());
                 return Unauthorized(new { message = "E-posta veya şifre hatalı." });
+            }
 
             // Web ile aynı kilit kuralı: 5 hatalı denemede 5 dakika (Program.cs). Çerez oluşturulmaz.
             var sonuc = await _girisYoneticisi.CheckPasswordSignInAsync(kullanici, dto.Sifre, lockoutOnFailure: true);
 
             if (sonuc.IsLockedOut)
+            {
+                _gunluk.LogWarning("Kilitli hesaba giriş denemesi (mobil): {Eposta}", kullanici.Email);
                 return StatusCode(StatusCodes.Status423Locked,
                     new { message = "Çok fazla hatalı deneme yapıldı. Birkaç dakika sonra tekrar deneyin." });
+            }
 
             if (!sonuc.Succeeded)
+            {
+                _gunluk.LogWarning("Hatalı giriş denemesi (mobil): {Eposta}", kullanici.Email);
                 return Unauthorized(new { message = "E-posta veya şifre hatalı." });
+            }
 
+            _gunluk.LogInformation("Giriş yapıldı (mobil): {Eposta}", kullanici.Email);
             return Ok(await TokenYanitiOlusturAsync(kullanici));
         }
 
