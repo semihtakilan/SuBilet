@@ -844,3 +844,59 @@ button.sb-koltuk-secili:not(:disabled):hover {
 .sb-doluluk {
   min-width: 8rem;
 }
+/* Küçük mobil ekranlar (320px - 575px) için ince ayarlar */
+@media (max-width: 575.98px) {
+    .sb-otobus {
+        padding: .75rem .65rem 1rem;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .sb-koltuk-izgara {
+        --sb-koltuk-boyu: 2.35rem;
+        gap: .35rem;
+    }
+
+    .sb-duzen-22 {
+        grid-template-columns: repeat(2, var(--sb-koltuk-boyu)) 1rem repeat(2, var(--sb-koltuk-boyu));
+    }
+
+    .sb-duzen-21 {
+        grid-template-columns: var(--sb-koltuk-boyu) 1.5rem repeat(2, var(--sb-koltuk-boyu));
+    }
+
+    .sb-sefer-saat {
+        font-size: 1.15rem;
+    }
+
+    .sb-sefer-fiyat {
+        font-size: 1.15rem;
+    }
+
+    .sb-secim-ozeti {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .sb-bilet-satiri {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+        .sb-bilet-satiri > .text-sm-end {
+            width: 100%;
+            border-top: 1px solid #eef1f5;
+            padding-top: .6rem;
+            margin-top: .25rem;
+        }
+}
+
+/* Mobil dokunmatik alanlarda yatay taşmayı engelle */
+.sb-tablo {
+    -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 767.98px) {
+    .sb-koltuk-ozet {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
