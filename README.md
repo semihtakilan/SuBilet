@@ -169,7 +169,31 @@ Development ortamında, veritabanında hiç otobüs yokken uygulama ilk kez çal
 
 Bilet almak için bir sefer seçip koltuk ve yolcu bilgilerini girin; ödeme sayfası simülasyondur, kartınızdan para çekilmez. Deneme kartı: `4111 1111 1111 1111`, son kullanma tarihi olarak bu ay ya da sonrası, CVV olarak herhangi 3 hane. Veritabanına kartın yalnızca son 4 hanesi yazılır. Ödemeden sonra bilet onay sayfasında her yolcunun PNR kodu görünür; satın alınan biletler kullanıcı menüsündeki **Biletlerim** sayfasında aktif, geçmiş ve iptal edilen olarak listelenir. Bilet, kalkıştan en geç 1 saat öncesine kadar Biletlerim'den iptal edilebilir; koltuk yeniden satışa açılır, ödemedeki biletlerin hepsi iptal edilince ödeme İade durumuna geçer. Biletin QR kodlu PDF'i Biletlerim'den, onay sayfasından ya da üye olmadan **PNR Sorgula** sayfasından (PNR + yolcu soyadı) indirilir.
 
-Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet ef database update`.
+## Veritabanı ve migration'lar
+
+Veritabanı Code-First oluşturulur: varlıklar `Models/`, ilişkiler ve indeksler `Data/AppDbContext.cs` (Fluent API), şehir ve firma başlangıç kayıtları `Data/BaslangicVerisi.cs` (`HasData`) içindedir. Komutlar `SuBilet/SuBilet` klasöründe çalıştırılır.
+
+| Tablo | İçeriği |
+|---|---|
+| `AspNetUsers` (Identity) | Kullanıcılar: ad, soyad, e-posta, telefon, şifre özeti; firma yetkilisinin `FirmaId`'si. Roller `AspNetRoles` / `AspNetUserRoles`'da |
+| `Sehirler` | 81 il (Id = plaka kodu) |
+| `Firmalar` | Otobüs firmaları |
+| `Otobusler` | Firmanın otobüsleri: plaka (benzersiz), koltuk düzeni (2+1 / 2+2), koltuk sayısı, özellikler (`text[]`) |
+| `Seferler` | Firma, otobüs, kalkış ve varış şehri, kalkış ve tahmini varış zamanı, fiyat, durum (Aktif / İptal / Tamamlandı) |
+| `Odemeler` | Kullanıcı, toplam tutar, kartın yalnızca son 4 hanesi, tarih, durum (Başarılı / İade) |
+| `Biletler` | PNR (benzersiz), sefer, kullanıcı, ödeme, koltuk, yolcu adı soyadı, T.C. kimlik no, cinsiyet, ücret, durum (Aktif / İptal). Aynı seferde aynı koltuğa ikinci aktif bilet kısmi benzersiz indeksle engellenir |
+
+Tarihler `timestamp without time zone` olarak, Türkiye saatiyle tutulur. Enum'lar sayı olarak saklanır.
+
+```bash
+dotnet ef migrations list                    # migration'lar ve uygulanıp uygulanmadığı
+dotnet ef database update                    # bekleyen migration'ları uygular
+dotnet ef migrations add YeniAlanEklendi     # model değişince yeni migration (Migrations/ altına)
+dotnet ef database update OncekiMigration    # belirli bir migration'a geri döner
+dotnet ef database drop                      # veritabanını siler; ardından update ile sıfırdan kurulur
+```
+
+Model değiştiren her PR kendi migration'ını içermeli; `main`'deki migration'lar düzenlenmez, yenisi eklenir. Takım arkadaşının migration'ı geldiğinde `git pull` sonrası `dotnet ef database update` yeterlidir.
 
 ## Proje yapısı
 
@@ -226,5 +250,5 @@ PR'ı başka bir üye gözden geçirip birleştirir. Birleştirmeden önce `main
 | 5 | Koltuk durumu servisi, koltuk haritası, yolcu bilgileri formu; mobil için JWT, /api/hesap ve /api/sehirler | Tamamlandı |
 | 6 | Ödeme + bilet transaction'ı, simüle ödeme, PNR ve Biletlerim | Tamamlandı |
 | 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | Tamamlandı |
-| 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | Devam ediyor |
-| 9 | Testler, hata sayfaları, mobil kontrol, README tamamlama | – |
+| 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | Tamamlandı |
+| 9 | Uçtan uca testler, hata sayfaları ve loglama; mobil uyumluluk; README ve örnek veri | Tamamlandı |
