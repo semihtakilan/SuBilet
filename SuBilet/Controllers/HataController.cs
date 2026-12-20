@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +25,7 @@ public class HataController : Controller
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Sunucu()
     {
-        var istekKimligi = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+        var istekKimligi = HttpContext.TraceIdentifier;
         var hata = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
 
         // Mobil uygulama da diğer API hataları gibi { message } bekler
