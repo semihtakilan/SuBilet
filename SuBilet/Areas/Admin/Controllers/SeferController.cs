@@ -95,6 +95,16 @@ public class SeferController : AdminControllerBase
 
         SeferValidator.Dogrula(sefer, ModelState, isNew: false);
 
+        // Satılmış bileti olan seferin firması, otobüsü ve güzergâhı değişirse yolcuların bileti geçersiz olur
+        // (firma paneli ve API ile aynı kural)
+        bool guzergahDegisti = sefer.FirmaId != mevcut.FirmaId || sefer.OtobusId != mevcut.OtobusId ||
+                               sefer.KalkisSehirId != mevcut.KalkisSehirId || sefer.VarisSehirId != mevcut.VarisSehirId;
+        if (guzergahDegisti && await _context.Biletler.AnyAsync(b => b.SeferId == id && b.Durum == BiletDurumu.Aktif))
+        {
+            ModelState.AddModelError(string.Empty,
+                "Satılmış bileti olan seferin firması, otobüsü ve güzergâhı değiştirilemez. Gerekirse seferi iptal edin.");
+        }
+
         if (ModelState.IsValid)
         {
             // Sefer iptal edilirse biletleri de iptal edilip ödemeleri iade edilir; hepsi tek transaction'da
