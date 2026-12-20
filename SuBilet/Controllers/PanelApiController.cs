@@ -43,5 +43,31 @@ namespace SuBilet.Controllers
                 BiletSayisi = await _context.Biletler.CountAsync()
             });
         }
+        // GET /api/panel/firmalar
+        [HttpGet("firmalar")]
+        public async Task<IActionResult> Firmalar()
+        {
+            var firmalar = await _context.Firmalar
+                .AsNoTracking()
+                .OrderBy(f => f.Ad)
+                .Select(f => new { f.Id, f.Ad })
+                .ToListAsync();
+            return Ok(firmalar);
+        }
+
+        // GET /api/panel/otobusler?firmaId=1
+        [HttpGet("otobusler")]
+        public async Task<IActionResult> Otobusler([FromQuery] int? firmaId)
+        {
+            var sorgu = _context.Otobusler.AsNoTracking().AsQueryable();
+            if (firmaId.HasValue)
+                sorgu = sorgu.Where(o => o.FirmaId == firmaId.Value);
+
+            var otobusler = await sorgu
+                .OrderBy(o => o.Plaka)
+                .Select(o => new { o.Id, o.FirmaId, o.Plaka })
+                .ToListAsync();
+            return Ok(otobusler);
+        }
     }
 }
