@@ -136,6 +136,12 @@ if (app.Environment.IsDevelopment()) {
 // Roller ve varsayılan yönetici (yoksa oluşturulur)
 await KimlikVerisi.TohumlaAsync(app.Services);
 
+// Geliştirmede boş veritabanına örnek otobüs, sefer, bilet ve hesaplar (README > Örnek veri ve hesaplar)
+if (app.Environment.IsDevelopment())
+{
+    await OrnekVeri.TohumlaAsync(app.Services);
+}
+
 // İstek hattı (middleware sırası önemlidir)
 // Her istek için tek satır: yöntem, adres, durum kodu, süre. Statik dosyalar (css, js) yalnızca
 // Debug düzeyinde yazılır ki log dosyası sayfa isteklerinden oluşsun. Hata sayfalarından önce

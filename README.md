@@ -4,6 +4,17 @@ BLM4581 Ağ Tabanlı Teknolojiler ve Uygulamaları dersi dönem projesi (2026–
 
 ŞuBilet, Türkiye genelindeki otobüs firmalarının seferlerini tek bir platformda toplayan bir bilet satış portalıdır. Kullanıcılar sefer arayıp karşılaştırabilir, koltuk seçip çevrim içi bilet satın alabilir. Yöneticiler şehir, firma, otobüs, sefer ve kullanıcıları yönetir; firma yetkilileri kendi firmalarının otobüs ve seferlerini yönetir.
 
+Aynı backend, Flutter ile yazılan mobil uygulamaya da (BLM4587, [furkerdm/SuBilet-Flutter](https://github.com/furkerdm/SuBilet-Flutter)) JWT'li bir Web API sunar.
+
+## Özellikler
+
+| Kim | Ne yapabilir |
+|---|---|
+| Ziyaretçi | Kalkış, varış ve tarihe göre sefer arama; firma ve saat filtresi, fiyata ve saate göre sıralama; koltuk haritasını görme; PNR + soyadla bilet sorgulama ve PDF indirme |
+| Yolcu | Yukarıdakiler + koltuk seçimi (yan koltuk cinsiyet kuralı), yolcu bilgileri (T.C. kimlik no doğrulaması), simüle ödeme (Luhn), PNR'lı onay, Biletlerim (aktif, geçmiş, iptal), kalkışa 1 saat kalana kadar iptal, QR kodlu PDF bilet, profil ve şifre değiştirme |
+| Firma Yetkilisi | Yalnızca kendi firmasının otobüs ve seferlerini yönetme, sefer bazında yolcu ve doluluk listesi |
+| Yönetici (Admin) | Şehir, firma, otobüs, sefer ve kullanıcı yönetimi; firma yetkilisi atama; satış raporları (günlük satış, ciro, en çok satılan güzergâhlar, doluluk) |
+
 ## Ekip
 
 | Ad Soyad | Lider olduğu haftalar |
@@ -76,7 +87,7 @@ Verilmezse geliştirmede her açılışta geçici bir anahtar üretilir; bu duru
 dotnet ef database update
 ```
 
-`subilet` veritabanı, tablolar, 81 il ve 5 örnek firma oluşturulur.
+`subilet` veritabanı, tablolar, 81 il ve 5 örnek firma oluşturulur. Otobüs, sefer, bilet ve örnek hesaplar uygulama ilk kez çalışınca eklenir (6. adım).
 
 ### 6. Çalıştırın
 
@@ -84,7 +95,7 @@ dotnet ef database update
 dotnet run        # ya da dosya kaydettikçe yenilenmesi için: dotnet watch
 ```
 
-Tarayıcıda **http://localhost:5214** adresini açın. İlk açılışta roller (Admin, FirmaYetkilisi, Yolcu) ve yönetici hesabı kendiliğinden oluşur.
+Tarayıcıda **http://localhost:5214** adresini açın. İlk açılışta roller (Admin, FirmaYetkilisi, Yolcu) ve yönetici hesabı kendiliğinden oluşur. Development ortamında veritabanında hiç otobüs yoksa örnek veri de eklenir (aşağıda **Örnek veri ve hesaplar**).
 
 API'yi denemek için Swagger UI: **http://localhost:5214/swagger** (yalnızca Development ortamında açılır).
 
@@ -103,10 +114,28 @@ API'yi denemek için Swagger UI: **http://localhost:5214/swagger** (yalnızca De
 | `POST /api/biletler` | Bilet satın alma (simüle ödeme): sefer, kartın son 4 hanesi ve en fazla 5 yolcu; PNR kodlarını döner (token gerekir; koltuk doldu 409) |
 | `GET /api/biletler/sorgula?pnr=&soyad=` | Üye olmadan PNR + soyadla bilet sorgulama; T.C. maskeli döner (bulunamazsa 404) |
 | `POST /api/biletler/{id}/iptal` | Bilet iptali, kalkışa en az 1 saat kala (token gerekir; başkasının bileti 403, süre geçti 409) |
+| `GET /api/panel/ozet` | Mobil yönetim paneli: şehir, firma, sefer ve bilet sayıları (yalnızca Admin) |
+| `GET /api/panel/firmalar`, `GET /api/panel/otobusler?firmaId=` | Mobil sefer formundaki firma ve otobüs seçimi (yalnızca Admin) |
 
 Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`'i çalıştırın, yanıttaki `token`'ı kopyalayın, sağ üstteki **Authorize** düğmesine yapıştırın. Mobil uygulama token'ı her istekte `Authorization: Bearer <token>` başlığıyla gönderir; web sitesi çerezle çalışmaya devam eder.
 
 ### 7. Giriş yapın
+
+#### Örnek veri ve hesaplar
+
+Development ortamında, veritabanında hiç otobüs yokken uygulama ilk kez çalışınca `Data/OrnekVeri.cs` şunları ekler:
+
+| Hesap | Şifre | Rol |
+|---|---|---|
+| `admin@subilet.com` | 4. adımda User Secrets'a yazdığınız şifre | Admin |
+| `yolcu@subilet.com` (Elif Yıldız) | `Ornek.2026` | Yolcu; Biletlerim'de 2 aktif, 1 geçmiş, 1 iptal edilmiş bilet |
+| `firma@subilet.com` (Murat Kaya) | `Ornek.2026` | Anadolu Ekspres'in firma yetkilisi |
+
+- Her firmaya 3 otobüs (2+1 ve 2+2), 15 güzergâhta (İstanbul, Ankara, İzmir, Antalya, Trabzon, Nevşehir, Bursa arası) geçmiş 10 gün ve gelecek 14 gün için günde 1-3 sefer. Tarihler uygulamanın çalıştırıldığı güne göre üretilir; ana sayfadaki **Bugün** ve **Yarın** düğmeleriyle hemen sefer bulunur (ör. İstanbul → Ankara).
+- Seferlere satılmış biletler (yaklaşık 10.000, yan koltuk kuralına uygun) ve birkaç iptal: satış raporu ve ana sayfadaki popüler güzergâhlar dolu görünür. Bu biletler `ornek.yolcu1-6@subilet.example` hesaplarına aittir (şifre aynı).
+- Veritabanında otobüs varsa hiçbir şey eklenmez; elle girdiğiniz verinin üstüne yazılmaz. Örnek veriyi baştan üretmek için veritabanını sıfırlayın (aşağıda). Development dışındaki ortamlarda çalışmaz.
+
+#### Yönetici
 
 `admin@subilet.com` ve 4. adımda verdiğiniz şifreyle giriş yapın. Yönetici hesabı Admin rolündedir; sağ üstteki menüden **Yönetim Paneli**'ne (ya da doğrudan http://localhost:5214/Admin adresine) girebilirsiniz. Kendi kendine üye olan kullanıcılar Yolcu rolündedir; yönetim paneline giremez.
 
@@ -135,10 +164,36 @@ Token isteyen bir uç noktayı Swagger'da denemek için önce `/api/hesap/giris`
 | `password authentication failed` | Bağlantı dizesindeki kullanıcı adı ya da şifre yanlış. |
 | `relation "AspNetRoles" does not exist` | 5. adım (`dotnet ef database update`) yapılmamış. |
 | Yönetici girişi olmuyor | Yönetici şifresi ilk çalıştırmadan önce verilmemiş ya da kurallara uymuyor. Şifreyi verip uygulamayı yeniden başlatın. |
+| Örnek veri gelmedi, arama boş | Veritabanında daha önce otobüs eklenmiş (örnek veri yalnızca boş veritabanına eklenir) ya da ortam Development değil. Veritabanını sıfırlayın. |
+| Mobil uygulama her açılışta yeniden giriş istiyor | `Jwt:Anahtar` verilmemiş; 4. adım. |
 
 Bilet almak için bir sefer seçip koltuk ve yolcu bilgilerini girin; ödeme sayfası simülasyondur, kartınızdan para çekilmez. Deneme kartı: `4111 1111 1111 1111`, son kullanma tarihi olarak bu ay ya da sonrası, CVV olarak herhangi 3 hane. Veritabanına kartın yalnızca son 4 hanesi yazılır. Ödemeden sonra bilet onay sayfasında her yolcunun PNR kodu görünür; satın alınan biletler kullanıcı menüsündeki **Biletlerim** sayfasında aktif, geçmiş ve iptal edilen olarak listelenir. Bilet, kalkıştan en geç 1 saat öncesine kadar Biletlerim'den iptal edilebilir; koltuk yeniden satışa açılır, ödemedeki biletlerin hepsi iptal edilince ödeme İade durumuna geçer. Biletin QR kodlu PDF'i Biletlerim'den, onay sayfasından ya da üye olmadan **PNR Sorgula** sayfasından (PNR + yolcu soyadı) indirilir.
 
-Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet ef database update`.
+## Veritabanı ve migration'lar
+
+Veritabanı Code-First oluşturulur: varlıklar `Models/`, ilişkiler ve indeksler `Data/AppDbContext.cs` (Fluent API), şehir ve firma başlangıç kayıtları `Data/BaslangicVerisi.cs` (`HasData`) içindedir. Komutlar `SuBilet/SuBilet` klasöründe çalıştırılır.
+
+| Tablo | İçeriği |
+|---|---|
+| `AspNetUsers` (Identity) | Kullanıcılar: ad, soyad, e-posta, telefon, şifre özeti; firma yetkilisinin `FirmaId`'si. Roller `AspNetRoles` / `AspNetUserRoles`'da |
+| `Sehirler` | 81 il (Id = plaka kodu) |
+| `Firmalar` | Otobüs firmaları |
+| `Otobusler` | Firmanın otobüsleri: plaka (benzersiz), koltuk düzeni (2+1 / 2+2), koltuk sayısı, özellikler (`text[]`) |
+| `Seferler` | Firma, otobüs, kalkış ve varış şehri, kalkış ve tahmini varış zamanı, fiyat, durum (Aktif / İptal / Tamamlandı) |
+| `Odemeler` | Kullanıcı, toplam tutar, kartın yalnızca son 4 hanesi, tarih, durum (Başarılı / İade) |
+| `Biletler` | PNR (benzersiz), sefer, kullanıcı, ödeme, koltuk, yolcu adı soyadı, T.C. kimlik no, cinsiyet, ücret, durum (Aktif / İptal). Aynı seferde aynı koltuğa ikinci aktif bilet kısmi benzersiz indeksle engellenir |
+
+Tarihler `timestamp without time zone` olarak, Türkiye saatiyle tutulur. Enum'lar sayı olarak saklanır.
+
+```bash
+dotnet ef migrations list                    # migration'lar ve uygulanıp uygulanmadığı
+dotnet ef database update                    # bekleyen migration'ları uygular
+dotnet ef migrations add YeniAlanEklendi     # model değişince yeni migration (Migrations/ altına)
+dotnet ef database update OncekiMigration    # belirli bir migration'a geri döner
+dotnet ef database drop                      # veritabanını siler; ardından update ile sıfırdan kurulur
+```
+
+Model değiştiren her PR kendi migration'ını içermeli; `main`'deki migration'lar düzenlenmez, yenisi eklenir. Takım arkadaşının migration'ı geldiğinde `git pull` sonrası `dotnet ef database update` yeterlidir.
 
 ## Proje yapısı
 
@@ -151,7 +206,7 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
     ├── Areas/FirmaPaneli/       # firma paneli (/FirmaPaneli, yalnızca firması atanmış Firma Yetkilisi)
     ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş, profil), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim, PNR sorgulama, PDF), Hata (özel hata sayfaları), SeferlerApi, SehirlerApi, FirmalarApi, HesapApi, BiletlerApi, PanelApi (/api/...)
     ├── DTOs/                    # API'nin istek ve yanıt sınıfları
-    ├── Data/                    # AppDbContext, seed verisi, Identity ayarları
+    ├── Data/                    # AppDbContext, başlangıç verisi (iller, firmalar), örnek veri, Identity ayarları
     ├── Dogrulama/               # T.C. kimlik no, telefon, kart numarası (Luhn) ve son kullanma tarihi doğrulama attribute'ları
     ├── Migrations/              # EF Core migration'ları
     ├── Models/                  # varlıklar ve ViewModel'ler
@@ -223,5 +278,5 @@ PR'ı başka bir üye gözden geçirip birleştirir. Birleştirmeden önce `main
 | 5 | Koltuk durumu servisi, koltuk haritası, yolcu bilgileri formu; mobil için JWT, /api/hesap ve /api/sehirler | Tamamlandı |
 | 6 | Ödeme + bilet transaction'ı, simüle ödeme, PNR ve Biletlerim | Tamamlandı |
 | 7 | Bilet iptali, PNR ile sorgulama, profil, firma paneli | Tamamlandı |
-| 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | Devam ediyor |
-| 9 | Testler, hata sayfaları, mobil kontrol, README tamamlama | – |
+| 8 | Raporlar (Chart.js), PDF/QR bilet, API genişletme | Tamamlandı |
+| 9 | Uçtan uca testler, hata sayfaları ve loglama; mobil uyumluluk; README ve örnek veri | Tamamlandı |
