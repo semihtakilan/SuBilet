@@ -127,6 +127,12 @@ if (app.Environment.IsDevelopment()) {
 // Roller ve varsayılan yönetici (yoksa oluşturulur)
 await KimlikVerisi.TohumlaAsync(app.Services);
 
+// Geliştirmede boş veritabanına örnek otobüs, sefer, bilet ve hesaplar (README > Örnek veri ve hesaplar)
+if (app.Environment.IsDevelopment())
+{
+    await OrnekVeri.TohumlaAsync(app.Services);
+}
+
 // İstek hattı (middleware sırası önemlidir)
 if (!app.Environment.IsDevelopment())
 {
