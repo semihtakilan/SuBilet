@@ -19,11 +19,14 @@ namespace SuBilet.Controllers
 
         private readonly AppDbContext _context;
         private readonly KoltukDurumServisi _koltukDurumServisi;
+        private readonly BiletIptalServisi _biletIptalServisi;
 
-        public SeferlerApiController(AppDbContext context, KoltukDurumServisi koltukDurumServisi)
+        public SeferlerApiController(AppDbContext context, KoltukDurumServisi koltukDurumServisi,
+            BiletIptalServisi biletIptalServisi)
         {
             _context = context;
             _koltukDurumServisi = koltukDurumServisi;
+            _biletIptalServisi = biletIptalServisi;
         }
 
         // Filtresiz çağrı tüm seferleri döner (yönetim). Mobil arama kalkış/varış şehri ve tarih verir;
@@ -172,6 +175,11 @@ namespace SuBilet.Controllers
             if (guzergahDegisti && await _context.Biletler.AnyAsync(b => b.SeferId == id && b.Durum == BiletDurumu.Aktif))
                 return Conflict(new { message = "Satılmış bileti olan seferin firması, otobüsü ve güzergâhı değiştirilemez. Gerekirse seferi iptal edin." });
 
+            // Sefer iptal edilirse biletleri de iptal edilip ödemeleri iade edilir; hepsi tek transaction'da
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (dto.Durum == SeferDurumu.Iptal && sefer.Durum != SeferDurumu.Iptal)
+                await _biletIptalServisi.SeferinBiletleriniIptalEtAsync(id);
+
             sefer.FirmaId = dto.FirmaId;
             sefer.OtobusId = dto.OtobusId;
             sefer.KalkisSehirId = dto.KalkisSehirId;
@@ -182,6 +190,7 @@ namespace SuBilet.Controllers
             sefer.Durum = dto.Durum;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return NoContent();
         }
 

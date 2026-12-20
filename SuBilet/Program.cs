@@ -8,8 +8,17 @@ using SuBilet.Models;
 using SuBilet.Servisler;
 using System.Globalization;
 using QuestPDF.Infrastructure;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Loglar konsola ve Logs/ klasöründe günlük dosyalara yazılır; ayarlar appsettings.json > Serilog.
+// Kart numarası, CVV ve T.C. kimlik no loglanmaz.
+builder.Services.AddSerilog((servisler, ayar) => ayar
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(servisler)
+    .Enrich.FromLogContext());
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -128,11 +137,32 @@ if (app.Environment.IsDevelopment()) {
 await KimlikVerisi.TohumlaAsync(app.Services);
 
 // İstek hattı (middleware sırası önemlidir)
+// Her istek için tek satır: yöntem, adres, durum kodu, süre. Statik dosyalar (css, js) yalnızca
+// Debug düzeyinde yazılır ki log dosyası sayfa isteklerinden oluşsun. Hata sayfalarından önce
+// eklenir: yeniden yönlendirilen istek (ör. /Hata/404) ikinci kez yazılmaz, son durum kodu yazılır.
+app.UseSerilogRequestLogging(ayar =>
+{
+    ayar.MessageTemplate = "HTTP {RequestMethod} {RequestPath} → {StatusCode} ({Elapsed:0} ms) [{Kullanici}]";
+    ayar.GetLevel = (istek, _, hata) =>
+        hata != null || istek.Response.StatusCode >= 500 ? LogEventLevel.Error
+        : Path.HasExtension(istek.Request.Path.Value) ? LogEventLevel.Debug
+        : LogEventLevel.Information;
+    ayar.EnrichDiagnosticContext = (tani, istek) =>
+        tani.Set("Kullanici", istek.User.Identity?.Name ?? "-");
+});
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    // Geliştirmede hatanın ayrıntısı görünür; diğer ortamlarda özel hata sayfası (HataController)
+    app.UseExceptionHandler("/Hata");
     app.UseHsts();
 }
+
+// Bulunamayan sayfa, erişim engeli gibi durumlarda özel hata sayfası. API cevapları olduğu gibi kalır;
+// mobil uygulama durum kodunu ve { message } gövdesini kendisi okur.
+app.UseWhen(
+    istek => !istek.Request.Path.StartsWithSegments("/api"),
+    dal => dal.UseStatusCodePagesWithReExecute("/Hata/{0}"));
 
 app.UseHttpsRedirection();
 

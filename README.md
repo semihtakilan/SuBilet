@@ -145,10 +145,11 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
 ```
 ŞuBilet/
 ├── SuBilet.slnx                 # çözüm dosyası
+├── SuBilet.Tests/               # uçtan uca testler (xUnit + gerçek PostgreSQL)
 └── SuBilet/                     # ASP.NET Core MVC projesi
     ├── Areas/Admin/             # yönetim paneli (/Admin, yalnızca Admin rolü)
     ├── Areas/FirmaPaneli/       # firma paneli (/FirmaPaneli, yalnızca firması atanmış Firma Yetkilisi)
-    ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş, profil), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim, PNR sorgulama, PDF), SeferlerApi, SehirlerApi, HesapApi, BiletlerApi (/api/...)
+    ├── Controllers/             # Home (ana sayfa, arama formu), Hesap (kayıt/giriş, profil), Seferler (arama sonuçları, koltuk seçimi, yolcu bilgileri), Odeme (simüle ödeme), Biletler (bilet onayı, Biletlerim, PNR sorgulama, PDF), Hata (özel hata sayfaları), SeferlerApi, SehirlerApi, FirmalarApi, HesapApi, BiletlerApi, PanelApi (/api/...)
     ├── DTOs/                    # API'nin istek ve yanıt sınıfları
     ├── Data/                    # AppDbContext, seed verisi, Identity ayarları
     ├── Dogrulama/               # T.C. kimlik no, telefon, kart numarası (Luhn) ve son kullanma tarihi doğrulama attribute'ları
@@ -162,13 +163,40 @@ Veritabanını sıfırlamak için: `dotnet ef database drop` ardından `dotnet e
 
 ### Raporlar
 
-Yönetim panelindeki **Raporlar** sayfası seçilen tarih aralığında (en fazla 92 gün) günlük satışı, ciroyu, en çok satılan güzergâhları ve firmalara göre doluluğu grafiklerle gösterir. Satış ve ciro biletin satış tarihine, doluluk seferin kalkış tarihine göredir.
+Yönetim panelindeki **Raporlar** sayfası seçilen tarih aralığında (en fazla 92 gün) günlük satışı, ciroyu, en çok satılan güzergâhları ve firmalara göre doluluğu grafiklerle gösterir. Satış ve ciro biletin satış tarihine, doluluk seferin kalkış tarihine göredir. Bir sefer iptal edilince (yönetim paneli, firma paneli ya da API) satılmış biletlerinin hepsi iptal edilir ve ödemeleri iade edilir; raporda ciro yerine iade olarak görünür.
 
 ### Yönetim paneline yeni sayfa eklemek
 
 1. Controller'ı `Areas/Admin/Controllers` altına koyun ve `AdminControllerBase`'den türetin. `[Area("Admin")]` ve `[Authorize(Roles = "Admin")]` bu sınıftan gelir; ayrıca yazmanız gerekmez.
 2. View'ları `Areas/Admin/Views/<ControllerAdı>/` altına koyun; panel menüsü olan layout kendiliğinden kullanılır.
 3. Menü bağlantısını `Areas/Admin/Views/Shared/_AdminLayout.cshtml` içindeki listeye bir satır olarak ekleyin.
+
+### Testler
+
+`SuBilet.Tests` projesi uygulamanın tamamını bellekte çalıştırır ve senaryoları HTTP istekleriyle, gerçek PostgreSQL veritabanında baştan sona dener. Her çalıştırma kendine ait geçici bir veritabanı açar (`subilet_test_...`), migration'ları uygular ve sonunda siler; geliştirme veritabanına dokunmaz. PostgreSQL açık olmalıdır.
+
+```bash
+# depo kökünde (SuBilet.slnx'in olduğu klasör)
+dotnet test
+```
+
+Mac'te (Homebrew) ek ayar gerekmez: yerel sunucuya Mac kullanıcı adıyla bağlanılır. Windows'ta ya da şifreli kullanıcıda sunucu bilgisini ortam değişkeniyle verin (veritabanı adı yazılmaz):
+
+```powershell
+$env:SUBILET_TEST_DB = "Host=localhost;Port=5432;Username=postgres;Password=SIFRENIZ"
+dotnet test
+```
+
+| Dosya | Ne dener |
+|---|---|
+| `MobilApiSenaryolari.cs` | Kayıt → arama → koltuk → satın alma → Biletlerim → PNR sorgulama → iptal ve ödemenin iadesi; aynı koltuğun iki kez ve aynı anda satılamaması; yan koltuk cinsiyet kuralı; kalkışa 1 saatten az kala iptal; token ve rol yetkileri (yolcu, firma yetkilisi, Admin); sefer iptal edilince biletlerin iadesi; panel özeti |
+| `WebSenaryolari.cs` | Web sitesinde formlarla aynı akış (kayıt, yolcu bilgileri, Luhn'dan geçmeyen kart, ödeme, onay, PNR sorgulama, PDF, iptal); yönetim ve firma panelinin yetkisiz kullanıcıya kapalı olması; hatalı şifre; yönetim panelinden sefer iptali |
+| `HataSayfalariTestleri.cs` | Özel 404 ve 500 sayfaları; API isteklerinin HTML yerine JSON/durum kodu alması |
+
+### Hata sayfaları ve loglar
+
+- **Hata sayfaları:** Bulunmayan adres ve kayıt 404, yetkisiz işlem 403, geçersiz form 400 için `Views/Hata/Durum.cshtml` gösterilir. Beklenmeyen bir hata olursa (Development dışındaki ortamlarda) kullanıcı ayrıntıyı değil yalnızca bir istek kodu görür; aynı kod log dosyasında hatanın yanında yazar. Development'ta hatanın ayrıntılı sayfası açılır. `/api` istekleri bu sayfalara yönlendirilmez: mobil uygulama durum kodunu ve `{ "message": ... }` gövdesini alır.
+- **Loglar:** Serilog ile konsola ve `SuBilet/Logs/subilet-YYYYMMDD.log` dosyalarına yazılır (günlük dosya, son 14 gün saklanır, klasör depoya girmez). Her sayfa isteği tek satırdır (yöntem, adres, durum kodu, süre, kullanıcı). Bilet satışı ve iptali, sefer iptali, hatalı giriş denemeleri, hesap kilitlenmesi, yeni kayıtlar ve rol değişiklikleri ayrıca yazılır. Kart numarası, CVV ve T.C. kimlik no loglanmaz. Düzeyler `appsettings.json` > `Serilog` bölümünden değiştirilir.
 
 ## Çalışma düzeni (dal ve Pull Request)
 

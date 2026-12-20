@@ -97,8 +97,8 @@ public class BiletPdfServisi
                             table.Cell().Column(c =>
                             {
                                 c.Item().Text("ÜCRET / DURUM").FontSize(8).FontColor(Colors.Grey.Darken1);
-                                var durumMetni = bilet.Durum == BiletDurumu.Iptal ? "İPTAL EDİLDİ"
-                                    : bilet.SeferDurumu == SeferDurumu.Iptal ? "SEFER İPTAL"
+                                var durumMetni = bilet.SeferDurumu == SeferDurumu.Iptal ? "SEFER İPTAL"
+                                    : bilet.Durum == BiletDurumu.Iptal ? "İPTAL EDİLDİ"
                                     : "AKTİF";
                                 c.Item().Text($"{bilet.Ucret:C2} · {durumMetni}").FontSize(10).Bold();
                             });

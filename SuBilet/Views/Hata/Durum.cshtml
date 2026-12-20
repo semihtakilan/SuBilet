@@ -1,0 +1,24 @@
+@model SuBilet.Models.ViewModels.HataViewModel
+@{
+    ViewData["Title"] = Model.Baslik;
+}
+
+<div class="container py-5">
+    <div class="sb-hata mx-auto text-center">
+        <div class="sb-hata-kod" aria-hidden="true">@Model.DurumKodu</div>
+        <h1 class="h3 mb-2">@Model.Baslik</h1>
+        <p class="text-body-secondary mb-4">@Model.Aciklama</p>
+
+        @if (Model.IstekKimligi != null)
+        {
+            <p class="small text-body-secondary">
+                Sorun sürerse bu kodu bize iletin: <code>@Model.IstekKimligi</code>
+            </p>
+        }
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ana sayfaya dön</a>
+            <a asp-controller="Biletler" asp-action="Sorgula" class="btn btn-outline-secondary">PNR ile bilet sorgula</a>
+        </div>
+    </div>
+</div>

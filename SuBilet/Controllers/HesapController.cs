@@ -11,11 +11,14 @@ public class HesapController : Controller
 {
     private readonly UserManager<Kullanici> _kullaniciYoneticisi;
     private readonly SignInManager<Kullanici> _girisYoneticisi;
+    private readonly ILogger<HesapController> _gunluk;
 
-    public HesapController(UserManager<Kullanici> kullaniciYoneticisi, SignInManager<Kullanici> girisYoneticisi)
+    public HesapController(UserManager<Kullanici> kullaniciYoneticisi, SignInManager<Kullanici> girisYoneticisi,
+        ILogger<HesapController> gunluk)
     {
         _kullaniciYoneticisi = kullaniciYoneticisi;
         _girisYoneticisi = girisYoneticisi;
+        _gunluk = gunluk;
     }
 
     [HttpGet]
@@ -60,6 +63,7 @@ public class HesapController : Controller
         // Kendi kendine kayıt olan herkes yolcudur
         await _kullaniciYoneticisi.AddToRoleAsync(kullanici, Roller.Yolcu);
         await _girisYoneticisi.SignInAsync(kullanici, isPersistent: false);
+        _gunluk.LogInformation("Yeni yolcu kaydı (web): {Eposta}, kullanıcı {KullaniciId}", kullanici.Email, kullanici.Id);
 
         TempData["Mesaj"] = $"Hoş geldin {kullanici.Ad}! Hesabın oluşturuldu.";
         return RedirectToAction("Index", "Home");
@@ -88,6 +92,8 @@ public class HesapController : Controller
 
         if (sonuc.Succeeded)
         {
+            _gunluk.LogInformation("Giriş yapıldı (web): {Eposta}", model.Eposta.Trim());
+
             // Sadece kendi sitemizdeki adreslere dön (açık yönlendirme saldırısına karşı)
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
@@ -98,10 +104,12 @@ public class HesapController : Controller
 
         if (sonuc.IsLockedOut)
         {
+            _gunluk.LogWarning("Kilitli hesaba giriş denemesi (web): {Eposta}", model.Eposta.Trim());
             ModelState.AddModelError("", "Çok fazla hatalı deneme yapıldı. Birkaç dakika sonra tekrar deneyin.");
         }
         else
         {
+            _gunluk.LogWarning("Hatalı giriş denemesi (web): {Eposta}", model.Eposta.Trim());
             ModelState.AddModelError("", "E-posta veya şifre hatalı.");
         }
         return View(model);

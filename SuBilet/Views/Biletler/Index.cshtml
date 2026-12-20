@@ -45,7 +45,7 @@
             {
                 var sure = bilet.VarisZamani - bilet.KalkisZamani;
                 var sureMetni = sure.Minutes == 0 ? $"{(int)sure.TotalHours} sa" : $"{(int)sure.TotalHours} sa {sure.Minutes} dk";
-                var seferIptal = bilet.SeferDurumu == SeferDurumu.Iptal && bilet.Durum != BiletDurumu.Iptal;
+                var seferIptal = bilet.SeferDurumu == SeferDurumu.Iptal;
 
                 <div class="card border-0 shadow-sm">
                     <div class="card-body sb-bilet-satiri py-3">

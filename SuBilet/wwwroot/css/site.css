@@ -900,3 +900,16 @@ button.sb-koltuk-secili:not(:disabled):hover {
         align-items: flex-start;
     }
 }
+/* Özel hata sayfaları (404, 403, 500) */
+.sb-hata {
+  max-width: 32rem;
+}
+
+.sb-hata-kod {
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sb-lacivert);
+  opacity: .25;
+  margin-bottom: .75rem;
+}

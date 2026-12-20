@@ -4,16 +4,19 @@ using Microsoft.EntityFrameworkCore;
 using SuBilet.Data;
 using SuBilet.Dogrulama;
 using SuBilet.Models;
+using SuBilet.Servisler;
 
 namespace SuBilet.Areas.Admin.Controllers;
 
 public class SeferController : AdminControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly BiletIptalServisi _biletIptalServisi;
 
-    public SeferController(AppDbContext context)
+    public SeferController(AppDbContext context, BiletIptalServisi biletIptalServisi)
     {
         _context = context;
+        _biletIptalServisi = biletIptalServisi;
     }
 
     public async Task<IActionResult> Index()
@@ -78,6 +81,9 @@ public class SeferController : AdminControllerBase
     {
         if (id != sefer.Id) return NotFound();
 
+        var mevcut = await _context.Seferler.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (mevcut == null) return NotFound();
+
         if (sefer.FirmaId.HasValue && sefer.OtobusId.HasValue)
         {
             var otobus = await _context.Otobusler.FindAsync(sefer.OtobusId);
@@ -89,11 +95,31 @@ public class SeferController : AdminControllerBase
 
         SeferValidator.Dogrula(sefer, ModelState, isNew: false);
 
+        // Satılmış bileti olan seferin firması, otobüsü ve güzergâhı değişirse yolcuların bileti geçersiz olur
+        // (firma paneli ve API ile aynı kural)
+        bool guzergahDegisti = sefer.FirmaId != mevcut.FirmaId || sefer.OtobusId != mevcut.OtobusId ||
+                               sefer.KalkisSehirId != mevcut.KalkisSehirId || sefer.VarisSehirId != mevcut.VarisSehirId;
+        if (guzergahDegisti && await _context.Biletler.AnyAsync(b => b.SeferId == id && b.Durum == BiletDurumu.Aktif))
+        {
+            ModelState.AddModelError(string.Empty,
+                "Satılmış bileti olan seferin firması, otobüsü ve güzergâhı değiştirilemez. Gerekirse seferi iptal edin.");
+        }
+
         if (ModelState.IsValid)
         {
+            // Sefer iptal edilirse biletleri de iptal edilip ödemeleri iade edilir; hepsi tek transaction'da
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var iptalEdilenBilet = sefer.Durum == SeferDurumu.Iptal && mevcut.Durum != SeferDurumu.Iptal
+                ? await _biletIptalServisi.SeferinBiletleriniIptalEtAsync(id)
+                : 0;
+
             _context.Update(sefer);
             await _context.SaveChangesAsync();
-            TempData["Mesaj"] = "Sefer bilgileri başarıyla güncellendi.";
+            await transaction.CommitAsync();
+
+            TempData["Mesaj"] = iptalEdilenBilet > 0
+                ? $"Sefer iptal edildi; {iptalEdilenBilet} bilet iptal edilip ücretleri iade edildi."
+                : "Sefer bilgileri başarıyla güncellendi.";
             return RedirectToAction(nameof(Index));
         }
 

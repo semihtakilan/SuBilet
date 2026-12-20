@@ -59,13 +59,13 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <span class="fw-semibold">@b.YolcuAdSoyad</span>
-                                @if (b.Durum == BiletDurumu.Iptal)
-                                {
-                                    <span class="badge text-bg-secondary">İptal Edildi</span>
-                                }
-                                else if (b.SeferDurumu == SeferDurumu.Iptal)
+                                @if (b.SeferDurumu == SeferDurumu.Iptal)
                                 {
                                     <span class="badge text-bg-danger">Sefer İptal</span>
+                                }
+                                else if (b.Durum == BiletDurumu.Iptal)
+                                {
+                                    <span class="badge text-bg-secondary">İptal Edildi</span>
                                 }
                                 else if (b.KalkisZamani < DateTime.Now)
                                 {

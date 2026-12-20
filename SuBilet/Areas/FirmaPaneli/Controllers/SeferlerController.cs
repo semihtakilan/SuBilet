@@ -5,6 +5,7 @@ using SuBilet.Data;
 using SuBilet.Dogrulama;
 using SuBilet.Models;
 using SuBilet.Models.ViewModels;
+using SuBilet.Servisler;
 
 namespace SuBilet.Areas.FirmaPaneli.Controllers;
 
@@ -12,8 +13,11 @@ namespace SuBilet.Areas.FirmaPaneli.Controllers;
 // Firma formdan alınmaz; otobüs yalnızca firmanın otobüslerinden seçilebilir.
 public class SeferlerController : FirmaControllerBase
 {
-    public SeferlerController(AppDbContext context) : base(context)
+    private readonly BiletIptalServisi _biletIptalServisi;
+
+    public SeferlerController(AppDbContext context, BiletIptalServisi biletIptalServisi) : base(context)
     {
+        _biletIptalServisi = biletIptalServisi;
     }
 
     // GET /FirmaPaneli/Seferler?gecmis=true
@@ -125,6 +129,12 @@ public class SeferlerController : FirmaControllerBase
             return View("Form", form);
         }
 
+        // Sefer iptal edilirse biletleri de iptal edilip ödemeleri iade edilir; hepsi tek transaction'da
+        await using var transaction = await Context.Database.BeginTransactionAsync();
+        var iptalEdilenBilet = form.Durum == SeferDurumu.Iptal && sefer.Durum != SeferDurumu.Iptal
+            ? await _biletIptalServisi.SeferinBiletleriniIptalEtAsync(id)
+            : 0;
+
         sefer.OtobusId = form.OtobusId;
         sefer.KalkisSehirId = form.KalkisSehirId;
         sefer.VarisSehirId = form.VarisSehirId;
@@ -133,7 +143,11 @@ public class SeferlerController : FirmaControllerBase
         sefer.Fiyat = form.Fiyat;
         sefer.Durum = form.Durum;
         await Context.SaveChangesAsync();
-        TempData["Mesaj"] = "Sefer güncellendi.";
+        await transaction.CommitAsync();
+
+        TempData["Mesaj"] = iptalEdilenBilet > 0
+            ? $"Sefer iptal edildi; {iptalEdilenBilet} yolcunun bileti iptal edilip ücreti iade edildi."
+            : "Sefer güncellendi.";
         return RedirectToAction(nameof(Index));
     }
 
