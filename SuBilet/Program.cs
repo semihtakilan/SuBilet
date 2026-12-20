@@ -130,9 +130,16 @@ await KimlikVerisi.TohumlaAsync(app.Services);
 // İstek hattı (middleware sırası önemlidir)
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    // Geliştirmede hatanın ayrıntısı görünür; diğer ortamlarda özel hata sayfası (HataController)
+    app.UseExceptionHandler("/Hata");
     app.UseHsts();
 }
+
+// Bulunamayan sayfa, erişim engeli gibi durumlarda özel hata sayfası. API cevapları olduğu gibi kalır;
+// mobil uygulama durum kodunu ve { message } gövdesini kendisi okur.
+app.UseWhen(
+    istek => !istek.Request.Path.StartsWithSegments("/api"),
+    dal => dal.UseStatusCodePagesWithReExecute("/Hata/{0}"));
 
 app.UseHttpsRedirection();
 
