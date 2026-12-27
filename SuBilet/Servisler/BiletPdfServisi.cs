@@ -28,14 +28,14 @@ public class BiletPdfServisi
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text("ŞuBilet").FontSize(20).Bold().FontColor(Colors.Blue.Darken3);
+                        col.Item().Text("ŞuBilet").FontSize(20).Bold().FontColor("#4F6728");
                         col.Item().Text("Şehirlerarası Otobüs Yolcu Bileti").FontSize(9).FontColor(Colors.Grey.Darken1);
                     });
 
                     row.ConstantItem(140).AlignRight().Column(col =>
                     {
                         col.Item().AlignRight().Text("PNR KODU").FontSize(8).FontColor(Colors.Grey.Darken1);
-                        col.Item().AlignRight().Text(bilet.PnrKodu).FontSize(16).Bold().FontColor(Colors.Blue.Darken3);
+                        col.Item().AlignRight().Text(bilet.PnrKodu).FontSize(16).Bold().FontColor("#4F6728");
                     });
                 });
 
@@ -57,7 +57,7 @@ public class BiletPdfServisi
                                 c.Item().Text(bilet.KalkisZamani.ToString("dd.MM.yyyy HH:mm")).FontSize(9);
                             });
 
-                            r.ConstantItem(30).AlignCenter().AlignMiddle().Text("→").FontSize(16).Bold().FontColor(Colors.Blue.Darken2);
+                            r.ConstantItem(30).AlignCenter().AlignMiddle().Text("→").FontSize(16).Bold().FontColor("#4F6728");
 
                             r.RelativeItem().AlignRight().Column(c =>
                             {

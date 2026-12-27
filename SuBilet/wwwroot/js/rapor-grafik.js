@@ -2,7 +2,7 @@
 (function () {
     const veri = JSON.parse(document.getElementById("raporVerisi").textContent);
 
-    const renk = "#2a68b5";
+    const renk = "#89ac46";
     const izgara = "#e3e7ee";
     const sayi = new Intl.NumberFormat("tr-TR");
     const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
@@ -83,7 +83,7 @@
         { ticks: { precision: 0 } });
 
     gunlukGrafik("grafikCiro", "line", "ciro", d => para.format(d),
-        { borderColor: renk, backgroundColor: "rgba(42, 104, 181, .1)", fill: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: renk, borderJoinStyle: "round" },
+        { borderColor: renk, backgroundColor: "rgba(137, 172, 70, .1)", fill: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: renk, borderJoinStyle: "round" },
         { ticks: { callback: d => sayi.format(d) } });
 
     yatayGrafik("grafikGuzergah", veri.guzergahlar, "bilet", d => sayi.format(d),
