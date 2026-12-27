@@ -1,13 +1,19 @@
 /* ŞuBilet ortak stilleri */
 :root {
-  --sb-lacivert: #17375e;
-  --sb-lacivert-koyu: #0f2643;
-  --sb-turuncu: #f5a524;
+  /* Ana renk. Üstünde koyu yazı kullanılır; beyaz yazı bu tonda okunmaz */
+  --sb-yesil: #89ac46;
+  --sb-yesil-hover: #7a9b3d;
+  /* Beyaz zemindeki yazı, bağlantı ve fiyatlar */
+  --sb-yesil-koyu: #4f6728;
+  /* Yeşil zemindeki yazı ve alt bilgi */
+  --sb-yesil-en-koyu: #1f2b12;
   --sb-zemin: #f4f6f9;
-  --bs-primary: #1f4e8c;
-  --bs-primary-rgb: 31, 78, 140;
-  --bs-link-color: #1f4e8c;
-  --bs-link-color-rgb: 31, 78, 140;
+  --bs-primary: var(--sb-yesil-koyu);
+  --bs-primary-rgb: 79, 103, 40;
+  --bs-link-color: var(--sb-yesil-koyu);
+  --bs-link-color-rgb: 79, 103, 40;
+  --bs-link-hover-color: #3a4d1d;
+  --bs-link-hover-color-rgb: 58, 77, 29;
 }
 
 html {
@@ -25,50 +31,69 @@ body {
 }
 
 .btn-primary {
-  --bs-btn-bg: #1f4e8c;
-  --bs-btn-border-color: #1f4e8c;
-  --bs-btn-hover-bg: #183f72;
-  --bs-btn-hover-border-color: #183f72;
-  --bs-btn-active-bg: #143560;
-  --bs-btn-active-border-color: #143560;
+  --bs-btn-color: var(--sb-yesil-en-koyu);
+  --bs-btn-bg: var(--sb-yesil);
+  --bs-btn-border-color: var(--sb-yesil);
+  --bs-btn-hover-color: var(--sb-yesil-en-koyu);
+  --bs-btn-hover-bg: var(--sb-yesil-hover);
+  --bs-btn-hover-border-color: var(--sb-yesil-hover);
+  --bs-btn-active-color: var(--sb-yesil-en-koyu);
+  --bs-btn-active-bg: var(--sb-yesil-hover);
+  --bs-btn-active-border-color: var(--sb-yesil-hover);
+  --bs-btn-disabled-color: var(--sb-yesil-en-koyu);
+  --bs-btn-disabled-bg: var(--sb-yesil);
+  --bs-btn-disabled-border-color: var(--sb-yesil);
 }
 
 .btn-outline-primary {
-  --bs-btn-color: #1f4e8c;
-  --bs-btn-border-color: #1f4e8c;
-  --bs-btn-hover-bg: #1f4e8c;
-  --bs-btn-hover-border-color: #1f4e8c;
-  --bs-btn-active-bg: #183f72;
-  --bs-btn-active-border-color: #183f72;
+  --bs-btn-color: var(--sb-yesil-koyu);
+  --bs-btn-border-color: var(--sb-yesil-koyu);
+  --bs-btn-hover-bg: var(--sb-yesil-koyu);
+  --bs-btn-hover-border-color: var(--sb-yesil-koyu);
+  --bs-btn-active-bg: var(--sb-yesil-koyu);
+  --bs-btn-active-border-color: var(--sb-yesil-koyu);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-color: var(--sb-yesil-en-koyu);
+  --bs-nav-pills-link-active-bg: var(--sb-yesil);
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-color: var(--sb-yesil-en-koyu);
+  --bs-dropdown-link-active-bg: var(--sb-yesil);
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--sb-yesil);
 }
 
 .form-check-input:checked {
-  background-color: #1f4e8c;
-  border-color: #1f4e8c;
+  background-color: var(--sb-yesil-koyu);
+  border-color: var(--sb-yesil-koyu);
 }
 
 .btn:focus, .btn:active:focus, .form-control:focus, .form-select:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(31, 78, 140, .45);
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(137, 172, 70, .55);
 }
 
 /* Üst menü */
 .sb-navbar {
-  background-color: var(--sb-lacivert);
+  background-color: var(--sb-yesil);
+  --bs-navbar-color: var(--sb-yesil-en-koyu);
+  --bs-navbar-hover-color: #000;
+  --bs-navbar-active-color: #000;
 }
 
 .sb-navbar .navbar-brand {
   font-size: 1.35rem;
-  color: #fff;
-}
-
-.sb-navbar .navbar-brand svg {
-  color: var(--sb-turuncu);
+  color: var(--sb-yesil-en-koyu);
 }
 
 /* Ana sayfa vitrini ve arama kartı */
 .sb-hero {
-  background: linear-gradient(135deg, var(--sb-lacivert) 0%, #24508a 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--sb-yesil) 0%, #a3c263 100%);
+  color: var(--sb-yesil-en-koyu);
 }
 
 .sb-hero-baslik {
@@ -77,7 +102,6 @@ body {
 }
 
 .sb-hero-alt {
-  color: rgba(255, 255, 255, .8);
   max-width: 40rem;
 }
 
@@ -147,7 +171,7 @@ body {
 
 /* Alt bilgi */
 .sb-footer {
-  background-color: var(--sb-lacivert-koyu);
+  background-color: var(--sb-yesil-en-koyu);
   color: rgba(255, 255, 255, .75);
 }
 
@@ -201,7 +225,7 @@ a.sb-sayac:hover {
 .sb-sayac-deger {
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--sb-lacivert);
+  color: var(--sb-yesil-koyu);
 }
 
 .sb-sayac-ad {
@@ -347,16 +371,16 @@ details.sb-rapor-kart {
   gap: .35rem;
   padding: .3rem .75rem;
   border-radius: 2rem;
-  background: #e7eef8;
-  color: var(--sb-lacivert);
+  background: #eef4e2;
+  color: var(--sb-yesil-koyu);
   font-size: .875rem;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .sb-etiket:hover {
-  background: #d3e0f2;
-  color: var(--sb-lacivert-koyu);
+  background: #dfeac9;
+  color: var(--sb-yesil-en-koyu);
 }
 
 .sb-etiket-temizle {
@@ -539,7 +563,7 @@ details.sb-rapor-kart {
   justify-self: end;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--sb-lacivert);
+  color: var(--sb-yesil-koyu);
   white-space: nowrap;
 }
 
@@ -603,7 +627,7 @@ details.sb-rapor-kart {
 .sb-koltuk-fiyat {
   font-size: 1.4rem;
   font-weight: 700;
-  color: var(--sb-lacivert);
+  color: var(--sb-yesil-koyu);
 }
 
 .sb-koltuk-lejant {
@@ -667,7 +691,7 @@ details.sb-rapor-kart {
   font-size: .85rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--sb-lacivert);
+  color: var(--sb-yesil-koyu);
   background: #fff;
   border: 1.5px solid #b9c3d1;
   border-radius: .5rem .5rem .35rem .35rem;
@@ -788,7 +812,7 @@ button.sb-koltuk-secili:not(:disabled):hover {
 
   .sb-secim-ozeti {
     border-radius: .75rem .75rem 0 0;
-    box-shadow: 0 -.25rem 1rem rgba(15, 38, 67, .12) !important;
+    box-shadow: 0 -.25rem 1rem rgba(31, 43, 18, .12) !important;
   }
 }
 
@@ -837,7 +861,7 @@ button.sb-koltuk-secili:not(:disabled):hover {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: .12em;
-  color: var(--sb-lacivert);
+  color: var(--sb-yesil-koyu);
 }
 
 /* Firma paneli: doluluk çubuğu */
@@ -909,7 +933,7 @@ button.sb-koltuk-secili:not(:disabled):hover {
   font-size: 4.5rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--sb-lacivert);
+  color: var(--sb-yesil-koyu);
   opacity: .25;
   margin-bottom: .75rem;
 }
