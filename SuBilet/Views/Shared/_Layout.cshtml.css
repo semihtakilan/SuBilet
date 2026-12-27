@@ -1,4 +1,4 @@
 ﻿/* _Layout'a özel stiller (CSS isolation). Ortak stiller wwwroot/css/site.css içinde. */
 .navbar-toggler {
-  border-color: rgba(255, 255, 255, .35);
+  border-color: rgba(31, 43, 18, .35);
 }
